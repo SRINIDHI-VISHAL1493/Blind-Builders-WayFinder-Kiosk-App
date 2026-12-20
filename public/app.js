@@ -1,4 +1,4 @@
-const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null, selectedModes: new Set(['bus', 'metro', 'train']) };
+const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null, selectedModes: new Set(['bus', 'metro', 'train']), exploreCategory: 'see' };
 const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam' };
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta', te: 'te', kn: 'kn', ml: 'ml' };
 const languageTags = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN' };
@@ -27,6 +27,12 @@ Object.assign(uiText.ta,{stops:'நிறுத்தங்கள்',busyPeriod
 Object.assign(uiText.te,{stops:'స్టాప్‌లు',busyPeriods:'ఉదయం 07:00–09:00 మరియు సాయంత్రం 16:00–18:00',directSpeech:'{from} వద్ద ప్రారంభించండి. {service} సర్వీస్ {route} ఎక్కండి. {count} స్టాప్‌లు ప్రయాణించి {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.',transferSpeech:'{from} వద్ద ప్రారంభించండి. {firstService} సర్వీస్ {firstRoute} ఎక్కండి. {firstCount} స్టాప్‌ల తర్వాత {transferFrom} వద్ద దిగండి. ఇక్కడ సర్వీస్ మార్చండి. {secondService} సర్వీస్ {secondRoute} ఎక్కి {secondCount} స్టాప్‌ల తర్వాత {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.'});
 Object.assign(uiText.kn,{stops:'ನಿಲುಗಡೆಗಳು',busyPeriods:'ಬೆಳಿಗ್ಗೆ 07:00–09:00 ಮತ್ತು ಸಂಜೆ 16:00–18:00',directSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {service} ಸೇವೆ {route} ಹತ್ತಿ. {count} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.',transferSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {firstService} ಸೇವೆ {firstRoute} ಹತ್ತಿ. {firstCount} ನಿಲುಗಡೆಗಳ ನಂತರ {transferFrom} ಇಳಿಯಿರಿ. ಇಲ್ಲಿ ಸೇವೆ ಬದಲಿಸಿ. {secondService} ಸೇವೆ {secondRoute} ಹತ್ತಿ {secondCount} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.'});
 Object.assign(uiText.ml,{stops:'സ്റ്റോപ്പുകൾ',busyPeriods:'രാവിലെ 07:00–09:00, വൈകിട്ട് 16:00–18:00',directSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {service} സർവീസ് {route} ൽ കയറുക. {count} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.',transferSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {firstService} സർവീസ് {firstRoute} ൽ കയറുക. {firstCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {transferFrom} ൽ ഇറങ്ങുക. ഇവിടെ സർവീസ് മാറുക. {secondService} സർവീസ് {secondRoute} ൽ കയറി {secondCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.'});
+Object.assign(uiText.en,{leaveOn:'LEAVE ON',aroundTime:'AROUND',scheduleDisclaimer:'Dataset timetable only · not live',scheduleFound:'For {date} around {time}: next dataset departure {departure}{wait}. Not live.',scheduleMissing:'No matching trip in the supplied timetable after {time} on {date}. Try another time or date.',scheduleWait:' · {minutes} min transfer wait',exploreKicker:'CHOOSE WHAT TO DO',exploreTitle:'Eat or see Chennai',exploreNote:'Choose a destination named in the transit data; this is not a live venue directory.',exploreSource:'Names and route destinations come from the supplied transit dataset.',see:'See',eat:'Eat',planHere:'Plan this trip',chooseOrigin:'Choose a starting stop above to plan this trip.'});
+Object.assign(uiText.hi,{leaveOn:'यात्रा की तारीख',aroundTime:'लगभग समय',scheduleDisclaimer:'डेटासेट समय-सारणी · लाइव नहीं',scheduleFound:'{date} को लगभग {time}: डेटासेट में अगली यात्रा {departure}{wait}। यह लाइव नहीं है।',scheduleMissing:'{date} को {time} के बाद डेटासेट में यात्रा नहीं मिली। समय या तारीख बदलें।',scheduleWait:' · बदलाव के लिए {minutes} मिनट प्रतीक्षा',exploreKicker:'क्या करना चाहते हैं?',exploreTitle:'चेन्नई में खाएँ या देखें',exploreNote:'गंतव्य ट्रांज़िट डेटा में दिए स्थान-नामों पर आधारित हैं; यह लाइव जगहों की सूची नहीं है।',exploreSource:'नाम और यात्रा-गंतव्य दिए गए ट्रांज़िट डेटासेट से हैं।',see:'देखें',eat:'खाएँ',planHere:'यहाँ का रास्ता',chooseOrigin:'यात्रा बनाने के लिए ऊपर शुरुआती स्टॉप चुनें।'});
+Object.assign(uiText.ta,{leaveOn:'பயண தேதி',aroundTime:'சுமார் நேரம்',scheduleDisclaimer:'தரவுத்தொகுப்பு நேர அட்டவணை · நேரலை அல்ல',scheduleFound:'{date} அன்று சுமார் {time}: தரவுத்தொகுப்பில் அடுத்த புறப்பாடு {departure}{wait}. இது நேரலை அல்ல.',scheduleMissing:'{date} அன்று {time}க்கு பின் பயணம் தரவுத்தொகுப்பில் இல்லை. நேரம் அல்லது தேதியை மாற்றவும்.',scheduleWait:' · மாற்றத்திற்காக {minutes} நிமிட காத்திருப்பு',exploreKicker:'என்ன செய்ய விரும்புகிறீர்கள்?',exploreTitle:'சென்னையில் சாப்பிடுங்கள் அல்லது சுற்றிப் பாருங்கள்',exploreNote:'போக்குவரத்துத் தரவில் உள்ள இடப்பெயர்களிலிருந்து தேர்வு செய்யுங்கள்; இது நேரலை வணிகப் பட்டியல் அல்ல.',exploreSource:'இடப்பெயர்களும் பயண இலக்குகளும் வழங்கப்பட்ட போக்குவரத்துத் தரவிலிருந்து.',see:'பார்க்க',eat:'சாப்பிட',planHere:'இந்த வழியைத் திட்டமிடு',chooseOrigin:'இந்தப் பயணத்தைத் திட்டமிட மேலே தொடக்க நிறுத்தத்தைத் தேர்ந்தெடுக்கவும்.'});
+Object.assign(uiText.te,{leaveOn:'ప్రయాణ తేదీ',aroundTime:'సుమారు సమయం',scheduleDisclaimer:'డేటాసెట్ సమయ పట్టిక · ప్రత్యక్షం కాదు',scheduleFound:'{date}న సుమారు {time}: డేటాసెట్‌లో తదుపరి బయలుదేరు {departure}{wait}. ఇది ప్రత్యక్షం కాదు.',scheduleMissing:'{date}న {time} తర్వాత డేటాసెట్‌లో ప్రయాణం లేదు. సమయం లేదా తేదీని మార్చండి.',scheduleWait:' · మార్పు కోసం {minutes} నిమిషాల నిరీక్షణ',exploreKicker:'ఏం చేయాలనుకుంటున్నారు?',exploreTitle:'చెన్నైలో తినండి లేదా చూడండి',exploreNote:'రవాణా డేటాలో ఉన్న ప్రదేశాల పేర్ల నుంచి ఎంచుకోండి; ఇది ప్రత్యక్ష వ్యాపారాల జాబితా కాదు.',exploreSource:'పేర్లు, ప్రయాణ గమ్యాలు అందించిన రవాణా డేటాసెట్ నుంచి.',see:'చూడండి',eat:'తినండి',planHere:'ఈ ప్రయాణాన్ని ప్లాన్ చేయండి',chooseOrigin:'ఈ ప్రయాణాన్ని ప్లాన్ చేయడానికి పైన ప్రారంభ స్టాప్ ఎంచుకోండి.'});
+Object.assign(uiText.kn,{leaveOn:'ಪ್ರಯಾಣದ ದಿನಾಂಕ',aroundTime:'ಸುಮಾರು ಸಮಯ',scheduleDisclaimer:'ಡೇಟಾಸೆಟ್ ವೇಳಾಪಟ್ಟಿ · ನೇರವಲ್ಲ',scheduleFound:'{date}ರಂದು ಸುಮಾರು {time}: ಡೇಟಾಸೆಟ್‌ನ ಮುಂದಿನ ನಿರ್ಗಮನ {departure}{wait}. ಇದು ನೇರವಲ್ಲ.',scheduleMissing:'{date}ರಂದು {time} ನಂತರ ಡೇಟಾಸೆಟ್‌ನಲ್ಲಿ ಪ್ರಯಾಣವಿಲ್ಲ. ಸಮಯ ಅಥವಾ ದಿನಾಂಕ ಬದಲಿಸಿ.',scheduleWait:' · ಬದಲಾವಣೆಗೆ {minutes} ನಿಮಿಷ ಕಾಯುವಿಕೆ',exploreKicker:'ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?',exploreTitle:'ಚೆನ್ನೈನಲ್ಲಿ ತಿನ್ನಿ ಅಥವಾ ನೋಡಿ',exploreNote:'ಸಾರಿಗೆ ಡೇಟಾದ ಸ್ಥಳದ ಹೆಸರುಗಳಿಂದ ಆಯ್ಕೆಮಾಡಿ; ಇದು ನೇರ ವ್ಯಾಪಾರಿಗಳ ಪಟ್ಟಿ ಅಲ್ಲ.',exploreSource:'ಹೆಸರುಗಳು ಮತ್ತು ಪ್ರಯಾಣದ ಗಮ್ಯಸ್ಥಾನಗಳು ನೀಡಿದ ಸಾರಿಗೆ ಡೇಟಾಸೆಟ್‌ನಿಂದ.',see:'ನೋಡಿ',eat:'ತಿನ್ನಿ',planHere:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಿ',chooseOrigin:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಲು ಮೇಲಿನ ಆರಂಭಿಕ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ.'});
+Object.assign(uiText.ml,{leaveOn:'യാത്രാ തീയതി',aroundTime:'ഏകദേശ സമയം',scheduleDisclaimer:'ഡാറ്റാസെറ്റ് സമയപ്പട്ടിക · തത്സമയമല്ല',scheduleFound:'{date} ഏകദേശം {time}: ഡാറ്റാസെറ്റിലെ അടുത്ത പുറപ്പെടൽ {departure}{wait}. തത്സമയമല്ല.',scheduleMissing:'{date} {time} കഴിഞ്ഞ് ഡാറ്റാസെറ്റിൽ യാത്രയില്ല. സമയമോ തീയതിയോ മാറ്റൂ.',scheduleWait:' · മാറിക്കയറാൻ {minutes} മിനിറ്റ് കാത്തിരിപ്പ്',exploreKicker:'എന്താണ് ചെയ്യേണ്ടത്?',exploreTitle:'ചെന്നൈയിൽ ഭക്ഷണം കഴിക്കൂ, കാഴ്ചകൾ കാണൂ',exploreNote:'ഗതാഗത ഡാറ്റയിലെ സ്ഥലനാമങ്ങളിൽ നിന്ന് തിരഞ്ഞെടുക്കൂ; ഇത് തത്സമയ സ്ഥാപനങ്ങളുടെ പട്ടികയല്ല.',exploreSource:'പേരുകളും യാത്രാ ലക്ഷ്യങ്ങളും നൽകിയ ഗതാഗത ഡാറ്റാസെറ്റിൽ നിന്നുള്ളതാണ്.',see:'കാണുക',eat:'ഭക്ഷണം',planHere:'ഈ യാത്ര ആസൂത്രണം ചെയ്യൂ',chooseOrigin:'ഈ യാത്ര ആസൂത്രണം ചെയ്യാൻ മുകളിൽ ആരംഭ സ്റ്റോപ്പ് തിരഞ്ഞെടുക്കൂ.'});
 for (const [code, terms] of Object.entries({
   en:{city:'Chennai',suburban:'suburban',swap:'Swap starting point and destination',filterAria:'Filter routes by transit mode'},
   hi:{city:'चेन्नई',suburban:'उपनगरीय',swap:'शुरुआत और गंतव्य बदलें',filterAria:'यात्रा के साधन से मार्ग छाँटें'},
@@ -44,6 +50,12 @@ Object.assign(uiText.ml,{audioUnavailable:'ഈ ഉപകരണത്തിൽ �
 const fromInput = document.querySelector('#from-stop');
 const toInput = document.querySelector('#to-stop');
 const results = document.querySelector('#results');
+const departureDateInput = document.querySelector('#leave-date');
+const departureTimeInput = document.querySelector('#leave-time');
+const exploreCards = document.querySelector('#explore-cards');
+const localNow = new Date();
+departureDateInput.value = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
+departureTimeInput.value = `${String(localNow.getHours()).padStart(2, '0')}:${String(localNow.getMinutes()).padStart(2, '0')}`;
 document.querySelector('#language-select').value = state.lang;
 
 async function boot() {
@@ -58,6 +70,7 @@ async function boot() {
     state.data.serviceDatesById = buildServiceDates(state.data.tables.calendar || [], state.data.tables.calendar_dates || []);
     state.data.serviceOverlapCache = new Map();
     state.data.metroHourlyHint = metroHourlyHint(state.data.tables.metro_ridership_hourly || []);
+    renderExplore();
     state.data.stopIdsByStationId = new Map();
     for (const stop of state.data.stops) {
       const stationId = stop.parent || stop.id;
@@ -73,6 +86,32 @@ async function boot() {
     results.innerHTML = `<div class="message">${escapeHtml(tr('dataMissing'))}</div>`;
   }
 }
+
+const exploreStopIds = {
+  see: ['MTC-2601', 'MTC-140', 'MTC-11152', 'MTC-5687', 'MTC-10171', 'MTC-11089'],
+  eat: ['MTC-9508', 'MTC-8934', 'MTC-200', 'MTC-40', 'MTC-8658', 'MTC-9582'],
+};
+
+function renderExplore(category = state.exploreCategory) {
+  state.exploreCategory = category;
+  document.querySelectorAll('[data-explore]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.explore === category)));
+  if (!state.data || !exploreCards) return;
+  const stops = (exploreStopIds[category] || []).map(id => state.data.stopsById[id]).filter(Boolean);
+  exploreCards.innerHTML = stops.map(stop => `<article class="explore-card"><div><strong>${escapeHtml(stop.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(stop.name)}"></small></div><small>${escapeHtml(serviceName({ system: stop.system }))}</small><button type="button" data-explore-stop="${escapeHtml(stop.id)}">${escapeHtml(tr('planHere'))} ↗</button></article>`).join('');
+  localizeStopNodes(exploreCards);
+  exploreCards.querySelectorAll('[data-explore-stop]').forEach(button => button.addEventListener('click', () => {
+    const stop = state.data.stopsById[button.dataset.exploreStop];
+    if (!stop) return;
+    state.selectedTo = stop;
+    toInput.value = stop.name;
+    showSelectedLocalization(toInput, stop.name);
+    toInput.closest('.place-field').classList.add('selected');
+    if (state.selectedFrom) document.querySelector('#journey-form').requestSubmit();
+    else showMessage(tr('chooseOrigin'));
+  }));
+}
+
+document.querySelectorAll('[data-explore]').forEach(button => button.addEventListener('click', () => renderExplore(button.dataset.explore)));
 
 function attachAutocomplete(input, box, key) {
   input.addEventListener('input', () => {
@@ -157,7 +196,7 @@ document.querySelectorAll('[data-mode]').forEach(button => button.addEventListen
   if (state.selectedModes.has(mode)) state.selectedModes.delete(mode); else state.selectedModes.add(mode);
   button.setAttribute('aria-pressed', String(state.selectedModes.has(mode)));
   if (state.journey) {
-    state.journey.options = findRoutes(state.journey.from.id, state.journey.to.id);
+    state.journey.options = attachSchedules(findRoutes(state.journey.from.id, state.journey.to.id), state.journey.travel);
     if (state.journey.options.length) renderRoutes(); else renderFilteredEmpty();
   }
 }));
@@ -169,6 +208,7 @@ document.querySelector('#language-select').addEventListener('change', event => {
   applyLanguage();
   showSelectedLocalization(fromInput, state.selectedFrom?.name);
   showSelectedLocalization(toInput, state.selectedTo?.name);
+  renderExplore();
   if (state.journey) renderRoutes();
 });
 
@@ -245,9 +285,10 @@ document.querySelector('#journey-form').addEventListener('submit', event => {
   }
   if (from.id === to.id) return showMessage(tr('differentStops'));
   state.selectedFrom = from; state.selectedTo = to;
-  const options = findRoutes(from.id, to.id);
+  const travel = { date: departureDateInput.value, time: departureTimeInput.value };
+  const options = attachSchedules(findRoutes(from.id, to.id), travel);
   if (!options.length) return renderNoRoute(from, to);
-  state.journey = { from, to, options };
+  state.journey = { from, to, options, travel };
   renderRoutes();
 });
 
@@ -321,6 +362,48 @@ function servicesShareDate(firstId, secondId) {
 function timeSeconds(value) {
   const match = String(value || '').match(/^(\d+):(\d{2}):(\d{2})$/);
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : null;
+}
+
+function attachSchedules(options, travel) {
+  if (!travel?.date || !travel?.time) return options.map(option => ({ ...option, schedule: null }));
+  const key = travel.date.replaceAll('-', '');
+  const requested = timeSeconds(`${travel.time}:00`) ?? 0;
+  return options.map(option => ({ ...option, schedule: scheduledOption(option, key, requested) }))
+    .sort((a, b) => Number(Boolean(b.schedule)) - Number(Boolean(a.schedule)));
+}
+
+function scheduledOption(option, dateKey, requested) {
+  const activeOnDate = serviceId => state.data.serviceDatesById.get(serviceId)?.has(dateKey) || false;
+  const first = option.legs[0];
+  const second = option.legs[1];
+  let best = null;
+  for (const trip of first.pattern.trips) {
+    if (!activeOnDate(trip.serviceId)) continue;
+    const departure = timeSeconds(trip.times?.[first.startIndex]?.[1]);
+    if (departure === null || departure < requested) continue;
+    if (!second) {
+      if (!best || departure < best.departure) best = { departure, transferWait: null };
+      continue;
+    }
+    const arrival = timeSeconds(trip.times?.[first.endIndex]?.[0]);
+    if (arrival === null) continue;
+    let nextDeparture = Infinity;
+    for (const transferTrip of second.pattern.trips) {
+      if (!activeOnDate(transferTrip.serviceId)) continue;
+      const transferDeparture = timeSeconds(transferTrip.times?.[second.startIndex]?.[1]);
+      if (transferDeparture !== null && transferDeparture >= arrival + (option.transfer?.minimumSeconds || 300)) nextDeparture = Math.min(nextDeparture, transferDeparture);
+    }
+    if (!Number.isFinite(nextDeparture)) continue;
+    if (!best || departure < best.departure) best = { departure, transferWait: Math.ceil((nextDeparture - arrival) / 60) };
+  }
+  return best;
+}
+
+function datasetTime(seconds) {
+  if (seconds === null || seconds === undefined) return '';
+  const hour = Math.floor(seconds / 3600);
+  const minute = Math.floor((seconds % 3600) / 60);
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 function metroHourlyHint(rows) {
@@ -455,20 +538,24 @@ function renderRoutes() {
   results.classList.remove('hidden');
   const { from, to, options } = state.journey;
   results.innerHTML = `<div class="result-head"><div><span class="section-kicker">${escapeHtml(tr('yourJourney'))}</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} ${escapeHtml(options.length === 1 ? tr('option') : tr('options'))}</span></div>` + options.map((option, index) => {
+    const scheduleWait = option.schedule?.transferWait ? tr('scheduleWait', { minutes: option.schedule.transferWait }) : '';
+    const scheduleText = option.schedule
+      ? tr('scheduleFound', { date: state.journey.travel.date, time: state.journey.travel.time, departure: datasetTime(option.schedule.departure), wait: scheduleWait })
+      : tr('scheduleMissing', { date: state.journey.travel.date, time: state.journey.travel.time });
     const legsHtml = option.legs.map((leg, legIndex) => {
       const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
       const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
       const timeSpan = departureTimes.length ? tr('departures', { first: displayTime(departureTimes[0]), last: displayTime(departureTimes.at(-1)), count: departureTimes.length.toLocaleString() }) : tr('scheduledTrips', { count: leg.pattern.trips.length.toLocaleString() });
       const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id, leg.sequence[0].id, leg.sequence.at(-1).id)].filter(Boolean).join(' · ');
       const agency = agencyFor(leg.route.agency);
-      const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidership([names[0], names.at(-1)]) : '';
+      const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidershipCard([names[0], names.at(-1)]) : '';
       const transferMinutes = option.transfer ? Math.ceil(option.transfer.minimumSeconds / 60) : 0;
       const transferFrom = state.data.stopsById[option.transfer?.fromId]?.name || option.transfer?.fromId || '';
       const transferTo = state.data.stopsById[option.transfer?.toId]?.name || option.transfer?.toId || '';
       const transfer = legIndex ? `<div class="route-sub transfer-note">${escapeHtml(tr('transferAt', { from: transferFrom, to: transferTo !== transferFrom ? ` → ${transferTo}` : '' }))} · ${escapeHtml(tr('transferCompatible', { minutes: transferMinutes }))}${option.transfer.waitSeconds > option.transfer.minimumSeconds ? escapeHtml(tr('scheduledWait', { minutes: Math.ceil(option.transfer.waitSeconds / 60) })) : ''}</div>` : '';
-      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(name)}"></small><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
+      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(name)}"></small><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
     }).join('');
-    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))} · ${escapeHtml(tr('stopsTotal', { count: option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0) }))}. ${escapeHtml(tr('timesNote'))}</span><span class="route-pill">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">${escapeHtml(tr('aiGuide'))}</button><button class="ai-button" data-action="speak">${escapeHtml(tr('spoken'))}</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">${escapeHtml(tr('pause'))}</button></div><div class="result-message"></div></article>`;
+    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))} · ${escapeHtml(tr('stopsTotal', { count: option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0) }))}. ${escapeHtml(tr('timesNote'))}</span><span class="route-pill">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))}</span></div><div class="schedule-result${option.schedule ? '' : ' unavailable'}">${escapeHtml(scheduleText)}</div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">${escapeHtml(tr('aiGuide'))}</button><button class="ai-button" data-action="speak">${escapeHtml(tr('spoken'))}</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">${escapeHtml(tr('pause'))}</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
@@ -516,7 +603,7 @@ function fareFor(routeId, fromId, toId) {
   return prices.length ? tr('fare', { price: prices.map(price => price.replace(/^INR\s*/, '₹')).join('/') }) : '';
 }
 
-function stationRidership(name) {
+function stationRidershipCard(name) {
   const summary = state.data.tables?.metro_ridership_station_summary || [];
   const norm = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const names = Array.isArray(name) ? name : [name];
@@ -525,10 +612,14 @@ function stationRidership(name) {
     if (!query) return null;
     return summary.find(row => [row.cmrl_name, row.canonical_station_name].some(alias => norm(alias) === query || norm(alias).includes(query) || query.includes(norm(alias))));
   }).filter((row, index, rows) => row && rows.indexOf(row) === index).slice(0, 2);
-  const stationHint = records.length
-    ? tr('historicalStation', { days: records[0].days_observed, values: records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} ${tr('weekday')} / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} ${tr('weekend')}`).join('; ') })
-    : '';
-  return [stationHint, state.data.metroHourlyHint].filter(Boolean).join(' ');
+  if (!records.length && !state.data.metroHourlyHint) return '';
+  const stationHint = records.length ? tr('historicalStation', { days: records[0].days_observed, values: records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} ${tr('weekday')} / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} ${tr('weekend')}`).join('; ') }) : '';
+  const dailyRows = state.data.tables?.metro_ridership_stationflow_daily || [];
+  const firstStation = records[0]?.cmrl_name;
+  const recent = firstStation ? dailyRows.filter(row => norm(row.cmrl_name) === norm(firstStation) && row.is_partial !== 'True' && row.date && Number.isFinite(Number(row.boardings))).sort((a, b) => a.date.localeCompare(b.date)).slice(-7) : [];
+  const max = Math.max(1, ...recent.map(row => Number(row.boardings)));
+  const chart = recent.length ? `<div class="ridership-chart" role="img" aria-label="${escapeHtml(recent.map(row => `${row.date}: ${Number(row.boardings).toLocaleString()} boardings`).join(', '))}">${recent.map(row => `<span title="${escapeHtml(`${row.date}: ${Number(row.boardings).toLocaleString()}`)}"><i style="height:${Math.max(5, Number(row.boardings) / max * 100)}%"></i></span>`).join('')}</div>` : '';
+  return `<div class="ridership-note">${stationHint ? `<div>${escapeHtml(stationHint)}</div>` : ''}${chart}${state.data.metroHourlyHint ? `<small>${escapeHtml(state.data.metroHourlyHint)}</small>` : ''}</div>`;
 }
 
 function agencyFor(id) {
@@ -554,6 +645,7 @@ function routeFacts(option) {
     route: legs.map(leg => `${leg.route.short || leg.route.name} (${leg.route.system})`).join(' then '),
     stopCount: legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0), stops,
     transfer: option.transfer ? 'One transfer between the listed services.' : 'Direct route.',
+    selectedDeparture: state.journey.travel ? { date: state.journey.travel.date, around: state.journey.travel.time, nextDatasetDeparture: option.schedule ? datasetTime(option.schedule.departure) : null, transferWaitMinutes: option.schedule?.transferWait ?? null } : null,
     note: 'GTFS route patterns and historical timetables; not live.'
   };
 }

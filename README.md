@@ -17,8 +17,10 @@ Chennai One already combines bus, metro and suburban train journey planning. MTC
 - Persistent Bus, Metro and Train filters let visitors narrow the route options.
 - Localizes kiosk controls, route details and spoken fallback into English, Hindi, Tamil, Telugu, Kannada and Malayalam. The selected language is remembered on the device.
 - Finds direct and one-transfer journeys across MTC buses, Chennai Metro and suburban rail.
+- Lets visitors choose a date and time, then checks the next supplied departure for each route and the matching scheduled transfer. A missing match is called out; schedules are not live.
+- Adds Eat/See destination starters from food- and landmark-related stop names in the supplied feed. These are transit stop anchors, not a current restaurant or attraction directory.
 - Checks one-transfer options against shared service dates and scheduled arrival/departure times, with a five-minute minimum transfer allowance unless the feed specifies more.
-- Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can show historical station averages and network-wide busy-hour context; these are sample observations, not live crowd levels.
+- Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can show historical weekday/weekend station averages, a recent daily sample chart, and network-wide busy-hour context; these are sample observations, not live crowd levels.
 - Uses an LLM to explain the selected route facts without inventing live service information.
 - Plays spoken directions with pause/resume controls. If ElevenLabs is unavailable, the app tries a matching voice on the device.
 - Keeps route search and written directions available from the local dataset if the LLM provider is unavailable.

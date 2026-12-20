@@ -31,10 +31,35 @@
     .suggestion-names .localized-name{color:#77796f;font-size:11px;font-weight:500}
     .step .localized-name{color:#f0a982;font-size:10px;margin-top:2px}
     .step .localized-name:empty{display:none}
+    .schedule-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:15px 0 0 2px}
+    .schedule-controls label{display:grid;gap:5px;color:#85867d;font-size:8px;font-weight:700;letter-spacing:.12em}
+    .schedule-controls input{border:1px solid var(--line);border-radius:8px;background:#faf8f3;color:var(--ink);padding:7px 9px;font:600 11px 'DM Sans'}
+    .schedule-controls>small{color:var(--muted);font-size:9px;margin:0 0 8px 3px}
+    .explore{margin-top:28px}
+    .explore-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}
+    .explore-note{color:var(--muted);font-size:11px;margin:7px 0 0;line-height:1.45}
+    .explore-tabs{display:flex;gap:6px}
+    .explore-tabs button{border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:7px 13px;color:var(--muted);font:600 10px 'DM Sans';cursor:pointer}
+    .explore-tabs button[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:white}
+    .explore-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .explore-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+    .explore-card strong{font:700 13px Manrope,sans-serif}
+    .explore-card small{color:var(--muted);font-size:10px}
+    .explore-card .localized-name{color:var(--orange);font-size:11px}
+    .explore-card button{justify-self:start;border:0;border-radius:7px;background:#f2d9ca;color:#743d27;padding:8px 10px;font:600 10px 'DM Sans';cursor:pointer}
+    .explore-attribution{margin-top:9px;color:#85867d;font-size:9px}
+    .schedule-result{padding:9px 11px;margin:8px 0;border-radius:8px;background:#355244;color:#f8f4eb;font-size:10px;line-height:1.5}
+    .schedule-result.unavailable{background:#f0e9df;color:#56574f}
+    .ridership-note{display:grid;gap:7px}
+    .ridership-chart{height:27px;display:flex;align-items:end;gap:4px;padding:1px 0}
+    .ridership-chart span{height:100%;flex:1;display:flex;align-items:end;background:#ffffff12;border-radius:3px 3px 0 0;overflow:hidden}
+    .ridership-chart i{display:block;width:100%;background:#f0a982;border-radius:3px 3px 0 0}
+    .ridership-note>small{color:#bdc8be;font-size:9px;line-height:1.4}
     .journey-card .steps{grid-column:1/-1;width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:10px}
     .journey-card .step{flex:0 0 124px;min-width:124px}
     .journey-card .ai-actions,.journey-card .result-message{grid-column:1/-1;min-width:0}
-    @media(max-width:470px){.place-field{grid-template-rows:15px 27px auto}.journey-card .steps{display:flex}.journey-card .step{padding:13px 10px 0 0;border-top:1px solid #738076;border-left:0}.journey-card .step:before{top:8px;left:0}.journey-card .step strong,.journey-card .step small{display:block;margin-right:0}}
+    @media(max-width:760px){.explore-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:470px){.place-field{grid-template-rows:15px 27px auto}.explore-heading{align-items:start;flex-direction:column}.explore-cards{grid-template-columns:1fr 1fr}.journey-card .steps{display:flex}.journey-card .step{padding:13px 10px 0 0;border-top:1px solid #738076;border-left:0}.journey-card .step:before{top:8px;left:0}.journey-card .step strong,.journey-card .step small{display:block;margin-right:0}}
   </style>
 </head>
 <body>
@@ -57,8 +82,15 @@
         <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop" data-i18n="goingTo">GOING TO</label><input id="to-stop" data-i18n-placeholder="toPlaceholder" placeholder="Where do you want to go?" required><small class="place-localized" aria-live="polite"></small><div id="to-options" class="suggestions" role="listbox"></div></div>
         <button class="find-button" type="submit"><span data-i18n="findWay">Find my way</span><span class="arrow">↗</span></button>
       </form>
+      <div class="schedule-controls" aria-label="Choose a schedule date and time"><label><span data-i18n="leaveOn">LEAVE ON</span><input id="leave-date" type="date"></label><label><span data-i18n="aroundTime">AROUND</span><input id="leave-time" type="time"></label><small data-i18n="scheduleDisclaimer">Dataset timetable only · not live</small></div>
       <div class="mode-filters" role="group" aria-label="Filter routes by transit mode" data-i18n-aria="filterAria"><span data-i18n="showModes">SHOW MODES</span><button type="button" data-mode="bus" aria-pressed="true" data-i18n="bus">Bus</button><button type="button" data-mode="metro" aria-pressed="true" data-i18n="metro">Metro</button><button type="button" data-mode="train" aria-pressed="true" data-i18n="train">Train</button></div>
       <div class="popular"><span data-i18n="popular">POPULAR</span><button type="button" data-destination="Chennai International Airport" data-i18n="airport">Airport</button><button type="button" data-destination="Marina Beach" data-i18n="marina">Marina Beach</button><button type="button" data-destination="Central Metro" data-i18n="central">Central</button></div>
+    </section>
+
+    <section class="explore" aria-labelledby="explore-title">
+      <div class="explore-heading"><div><span class="section-kicker" data-i18n="exploreKicker">CHOOSE WHAT TO DO</span><h2 id="explore-title" data-i18n="exploreTitle">Eat or see Chennai</h2><p data-i18n="exploreNote">Ideas are based on place names in the transit dataset, not a live venue directory.</p></div><div class="explore-tabs" role="group" aria-label="Explore destination type"><button type="button" data-explore="see" aria-pressed="true" data-i18n="see">See</button><button type="button" data-explore="eat" aria-pressed="false" data-i18n="eat">Eat</button></div></div>
+      <div id="explore-cards" class="explore-cards"></div>
+      <div class="explore-attribution" data-i18n="exploreSource">Place names and destination stops come from the supplied Chennai transit dataset.</div>
     </section>
 
     <section id="results" class="results hidden" aria-live="polite"></section>
