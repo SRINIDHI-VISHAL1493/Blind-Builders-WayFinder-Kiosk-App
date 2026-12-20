@@ -3,6 +3,7 @@ const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', k
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta', te: 'te', kn: 'kn', ml: 'ml' };
 const languageTags = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN' };
 const localizedNameCache = new Map();
+let hostedSpeechConfigured = false;
 try {
   const savedLanguage = window.localStorage?.getItem('wayfinder-language');
   if (languageNames[savedLanguage]) state.lang = savedLanguage;
@@ -27,12 +28,12 @@ Object.assign(uiText.ta,{stops:'நிறுத்தங்கள்',busyPeriod
 Object.assign(uiText.te,{stops:'స్టాప్‌లు',busyPeriods:'ఉదయం 07:00–09:00 మరియు సాయంత్రం 16:00–18:00',directSpeech:'{from} వద్ద ప్రారంభించండి. {service} సర్వీస్ {route} ఎక్కండి. {count} స్టాప్‌లు ప్రయాణించి {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.',transferSpeech:'{from} వద్ద ప్రారంభించండి. {firstService} సర్వీస్ {firstRoute} ఎక్కండి. {firstCount} స్టాప్‌ల తర్వాత {transferFrom} వద్ద దిగండి. ఇక్కడ సర్వీస్ మార్చండి. {secondService} సర్వీస్ {secondRoute} ఎక్కి {secondCount} స్టాప్‌ల తర్వాత {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.'});
 Object.assign(uiText.kn,{stops:'ನಿಲುಗಡೆಗಳು',busyPeriods:'ಬೆಳಿಗ್ಗೆ 07:00–09:00 ಮತ್ತು ಸಂಜೆ 16:00–18:00',directSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {service} ಸೇವೆ {route} ಹತ್ತಿ. {count} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.',transferSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {firstService} ಸೇವೆ {firstRoute} ಹತ್ತಿ. {firstCount} ನಿಲುಗಡೆಗಳ ನಂತರ {transferFrom} ಇಳಿಯಿರಿ. ಇಲ್ಲಿ ಸೇವೆ ಬದಲಿಸಿ. {secondService} ಸೇವೆ {secondRoute} ಹತ್ತಿ {secondCount} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.'});
 Object.assign(uiText.ml,{stops:'സ്റ്റോപ്പുകൾ',busyPeriods:'രാവിലെ 07:00–09:00, വൈകിട്ട് 16:00–18:00',directSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {service} സർവീസ് {route} ൽ കയറുക. {count} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.',transferSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {firstService} സർവീസ് {firstRoute} ൽ കയറുക. {firstCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {transferFrom} ൽ ഇറങ്ങുക. ഇവിടെ സർവീസ് മാറുക. {secondService} സർവീസ് {secondRoute} ൽ കയറി {secondCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.'});
-Object.assign(uiText.en,{leaveOn:'LEAVE ON',aroundTime:'AROUND',scheduleDisclaimer:'Dataset timetable only · not live',scheduleFound:'For {date} around {time}: next dataset departure {departure}{wait}. Not live.',scheduleMissing:'No matching trip in the supplied timetable after {time} on {date}. Try another time or date.',scheduleWait:' · {minutes} min transfer wait',exploreKicker:'CHOOSE WHAT TO DO',exploreTitle:'Eat or see Chennai',exploreNote:'Choose a destination named in the transit data; this is not a live venue directory.',exploreSource:'Names and route destinations come from the supplied transit dataset.',see:'See',eat:'Eat',planHere:'Plan this trip',chooseOrigin:'Choose a starting stop above to plan this trip.'});
-Object.assign(uiText.hi,{leaveOn:'यात्रा की तारीख',aroundTime:'लगभग समय',scheduleDisclaimer:'डेटासेट समय-सारणी · लाइव नहीं',scheduleFound:'{date} को लगभग {time}: डेटासेट में अगली यात्रा {departure}{wait}। यह लाइव नहीं है।',scheduleMissing:'{date} को {time} के बाद डेटासेट में यात्रा नहीं मिली। समय या तारीख बदलें।',scheduleWait:' · बदलाव के लिए {minutes} मिनट प्रतीक्षा',exploreKicker:'क्या करना चाहते हैं?',exploreTitle:'चेन्नई में खाएँ या देखें',exploreNote:'गंतव्य ट्रांज़िट डेटा में दिए स्थान-नामों पर आधारित हैं; यह लाइव जगहों की सूची नहीं है।',exploreSource:'नाम और यात्रा-गंतव्य दिए गए ट्रांज़िट डेटासेट से हैं।',see:'देखें',eat:'खाएँ',planHere:'यहाँ का रास्ता',chooseOrigin:'यात्रा बनाने के लिए ऊपर शुरुआती स्टॉप चुनें।'});
-Object.assign(uiText.ta,{leaveOn:'பயண தேதி',aroundTime:'சுமார் நேரம்',scheduleDisclaimer:'தரவுத்தொகுப்பு நேர அட்டவணை · நேரலை அல்ல',scheduleFound:'{date} அன்று சுமார் {time}: தரவுத்தொகுப்பில் அடுத்த புறப்பாடு {departure}{wait}. இது நேரலை அல்ல.',scheduleMissing:'{date} அன்று {time}க்கு பின் பயணம் தரவுத்தொகுப்பில் இல்லை. நேரம் அல்லது தேதியை மாற்றவும்.',scheduleWait:' · மாற்றத்திற்காக {minutes} நிமிட காத்திருப்பு',exploreKicker:'என்ன செய்ய விரும்புகிறீர்கள்?',exploreTitle:'சென்னையில் சாப்பிடுங்கள் அல்லது சுற்றிப் பாருங்கள்',exploreNote:'போக்குவரத்துத் தரவில் உள்ள இடப்பெயர்களிலிருந்து தேர்வு செய்யுங்கள்; இது நேரலை வணிகப் பட்டியல் அல்ல.',exploreSource:'இடப்பெயர்களும் பயண இலக்குகளும் வழங்கப்பட்ட போக்குவரத்துத் தரவிலிருந்து.',see:'பார்க்க',eat:'சாப்பிட',planHere:'இந்த வழியைத் திட்டமிடு',chooseOrigin:'இந்தப் பயணத்தைத் திட்டமிட மேலே தொடக்க நிறுத்தத்தைத் தேர்ந்தெடுக்கவும்.'});
-Object.assign(uiText.te,{leaveOn:'ప్రయాణ తేదీ',aroundTime:'సుమారు సమయం',scheduleDisclaimer:'డేటాసెట్ సమయ పట్టిక · ప్రత్యక్షం కాదు',scheduleFound:'{date}న సుమారు {time}: డేటాసెట్‌లో తదుపరి బయలుదేరు {departure}{wait}. ఇది ప్రత్యక్షం కాదు.',scheduleMissing:'{date}న {time} తర్వాత డేటాసెట్‌లో ప్రయాణం లేదు. సమయం లేదా తేదీని మార్చండి.',scheduleWait:' · మార్పు కోసం {minutes} నిమిషాల నిరీక్షణ',exploreKicker:'ఏం చేయాలనుకుంటున్నారు?',exploreTitle:'చెన్నైలో తినండి లేదా చూడండి',exploreNote:'రవాణా డేటాలో ఉన్న ప్రదేశాల పేర్ల నుంచి ఎంచుకోండి; ఇది ప్రత్యక్ష వ్యాపారాల జాబితా కాదు.',exploreSource:'పేర్లు, ప్రయాణ గమ్యాలు అందించిన రవాణా డేటాసెట్ నుంచి.',see:'చూడండి',eat:'తినండి',planHere:'ఈ ప్రయాణాన్ని ప్లాన్ చేయండి',chooseOrigin:'ఈ ప్రయాణాన్ని ప్లాన్ చేయడానికి పైన ప్రారంభ స్టాప్ ఎంచుకోండి.'});
-Object.assign(uiText.kn,{leaveOn:'ಪ್ರಯಾಣದ ದಿನಾಂಕ',aroundTime:'ಸುಮಾರು ಸಮಯ',scheduleDisclaimer:'ಡೇಟಾಸೆಟ್ ವೇಳಾಪಟ್ಟಿ · ನೇರವಲ್ಲ',scheduleFound:'{date}ರಂದು ಸುಮಾರು {time}: ಡೇಟಾಸೆಟ್‌ನ ಮುಂದಿನ ನಿರ್ಗಮನ {departure}{wait}. ಇದು ನೇರವಲ್ಲ.',scheduleMissing:'{date}ರಂದು {time} ನಂತರ ಡೇಟಾಸೆಟ್‌ನಲ್ಲಿ ಪ್ರಯಾಣವಿಲ್ಲ. ಸಮಯ ಅಥವಾ ದಿನಾಂಕ ಬದಲಿಸಿ.',scheduleWait:' · ಬದಲಾವಣೆಗೆ {minutes} ನಿಮಿಷ ಕಾಯುವಿಕೆ',exploreKicker:'ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?',exploreTitle:'ಚೆನ್ನೈನಲ್ಲಿ ತಿನ್ನಿ ಅಥವಾ ನೋಡಿ',exploreNote:'ಸಾರಿಗೆ ಡೇಟಾದ ಸ್ಥಳದ ಹೆಸರುಗಳಿಂದ ಆಯ್ಕೆಮಾಡಿ; ಇದು ನೇರ ವ್ಯಾಪಾರಿಗಳ ಪಟ್ಟಿ ಅಲ್ಲ.',exploreSource:'ಹೆಸರುಗಳು ಮತ್ತು ಪ್ರಯಾಣದ ಗಮ್ಯಸ್ಥಾನಗಳು ನೀಡಿದ ಸಾರಿಗೆ ಡೇಟಾಸೆಟ್‌ನಿಂದ.',see:'ನೋಡಿ',eat:'ತಿನ್ನಿ',planHere:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಿ',chooseOrigin:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಲು ಮೇಲಿನ ಆರಂಭಿಕ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ.'});
-Object.assign(uiText.ml,{leaveOn:'യാത്രാ തീയതി',aroundTime:'ഏകദേശ സമയം',scheduleDisclaimer:'ഡാറ്റാസെറ്റ് സമയപ്പട്ടിക · തത്സമയമല്ല',scheduleFound:'{date} ഏകദേശം {time}: ഡാറ്റാസെറ്റിലെ അടുത്ത പുറപ്പെടൽ {departure}{wait}. തത്സമയമല്ല.',scheduleMissing:'{date} {time} കഴിഞ്ഞ് ഡാറ്റാസെറ്റിൽ യാത്രയില്ല. സമയമോ തീയതിയോ മാറ്റൂ.',scheduleWait:' · മാറിക്കയറാൻ {minutes} മിനിറ്റ് കാത്തിരിപ്പ്',exploreKicker:'എന്താണ് ചെയ്യേണ്ടത്?',exploreTitle:'ചെന്നൈയിൽ ഭക്ഷണം കഴിക്കൂ, കാഴ്ചകൾ കാണൂ',exploreNote:'ഗതാഗത ഡാറ്റയിലെ സ്ഥലനാമങ്ങളിൽ നിന്ന് തിരഞ്ഞെടുക്കൂ; ഇത് തത്സമയ സ്ഥാപനങ്ങളുടെ പട്ടികയല്ല.',exploreSource:'പേരുകളും യാത്രാ ലക്ഷ്യങ്ങളും നൽകിയ ഗതാഗത ഡാറ്റാസെറ്റിൽ നിന്നുള്ളതാണ്.',see:'കാണുക',eat:'ഭക്ഷണം',planHere:'ഈ യാത്ര ആസൂത്രണം ചെയ്യൂ',chooseOrigin:'ഈ യാത്ര ആസൂത്രണം ചെയ്യാൻ മുകളിൽ ആരംഭ സ്റ്റോപ്പ് തിരഞ്ഞെടുക്കൂ.'});
+Object.assign(uiText.en,{leaveOn:'LEAVE ON',voiceCheck:'Speech check',voiceHosted:'Hosted speech configured; try Play to verify.',voiceDevice:'Device voice available.',voiceMissing:'No matching voice found; written directions are ready.',aroundTime:'AROUND',scheduleDisclaimer:'Dataset timetable only · not live',scheduleFound:'For {date} around {time}: next dataset departure {departure}{wait}. Not live.',scheduleMissing:'No matching trip in the supplied timetable after {time} on {date}. Try another time or date.',scheduleWait:' · {minutes} min transfer wait',exploreKicker:'CHOOSE WHAT TO DO',exploreTitle:'Eat or see Chennai',exploreNote:'Choose a verified visitor destination, then plan to its linked transit stop.',exploreSource:'Names and route destinations come from the supplied transit dataset.',see:'See',eat:'Eat',planHere:'Plan this trip',chooseOrigin:'Choose a starting stop above to plan this trip.',destinationSource:'Destination source',transitAnchor:'Transit stop'});
+Object.assign(uiText.hi,{leaveOn:'यात्रा की तारीख',voiceCheck:'आवाज़ जाँच',voiceHosted:'होस्टेड आवाज़ सेट है; पुष्टि के लिए चलाएँ।',voiceDevice:'डिवाइस की आवाज़ उपलब्ध है।',voiceMissing:'सही आवाज़ नहीं मिली; लिखित निर्देश उपलब्ध हैं।',aroundTime:'लगभग समय',scheduleDisclaimer:'डेटासेट समय-सारणी · लाइव नहीं',scheduleFound:'{date} को लगभग {time}: डेटासेट में अगली यात्रा {departure}{wait}। यह लाइव नहीं है।',scheduleMissing:'{date} को {time} के बाद डेटासेट में यात्रा नहीं मिली। समय या तारीख बदलें।',scheduleWait:' · बदलाव के लिए {minutes} मिनट प्रतीक्षा',exploreKicker:'क्या करना चाहते हैं?',exploreTitle:'चेन्नई में खाएँ या देखें',exploreNote:'स्रोत से जाँचे गए गंतव्य चुनें और जुड़े ट्रांज़िट स्टॉप तक मार्ग बनाएँ।',exploreSource:'नाम और यात्रा-गंतव्य दिए गए ट्रांज़िट डेटासेट से हैं।',see:'देखें',eat:'खाएँ',planHere:'यहाँ का रास्ता',chooseOrigin:'यात्रा बनाने के लिए ऊपर शुरुआती स्टॉप चुनें।',destinationSource:'गंतव्य स्रोत',transitAnchor:'यात्रा स्टॉप'});
+Object.assign(uiText.ta,{leaveOn:'பயண தேதி',voiceCheck:'குரல் சோதனை',voiceHosted:'சேவையகக் குரல் அமைக்கப்பட்டுள்ளது; சரிபார்க்க இயக்கவும்.',voiceDevice:'சாதனக் குரல் உள்ளது.',voiceMissing:'பொருத்தமான குரல் இல்லை; எழுத்து வழிகாட்டி உள்ளது.',aroundTime:'சுமார் நேரம்',scheduleDisclaimer:'தரவுத்தொகுப்பு நேர அட்டவணை · நேரலை அல்ல',scheduleFound:'{date} அன்று சுமார் {time}: தரவுத்தொகுப்பில் அடுத்த புறப்பாடு {departure}{wait}. இது நேரலை அல்ல.',scheduleMissing:'{date} அன்று {time}க்கு பின் பயணம் தரவுத்தொகுப்பில் இல்லை. நேரம் அல்லது தேதியை மாற்றவும்.',scheduleWait:' · மாற்றத்திற்காக {minutes} நிமிட காத்திருப்பு',exploreKicker:'என்ன செய்ய விரும்புகிறீர்கள்?',exploreTitle:'சென்னையில் சாப்பிடுங்கள் அல்லது சுற்றிப் பாருங்கள்',exploreNote:'ஆதாரத்தில் சரிபார்க்கப்பட்ட இடத்தைத் தேர்ந்து, இணைக்கப்பட்ட போக்குவரத்து நிறுத்தத்துக்கு வழி திட்டமிடுங்கள்.',exploreSource:'இடப்பெயர்களும் பயண இலக்குகளும் வழங்கப்பட்ட போக்குவரத்துத் தரவிலிருந்து.',see:'பார்க்க',eat:'சாப்பிட',planHere:'இந்த வழியைத் திட்டமிடு',chooseOrigin:'இந்தப் பயணத்தைத் திட்டமிட மேலே தொடக்க நிறுத்தத்தைத் தேர்ந்தெடுக்கவும்.',destinationSource:'இடத்தின் ஆதாரம்',transitAnchor:'போக்குவரத்து நிறுத்தம்'});
+Object.assign(uiText.te,{leaveOn:'ప్రయాణ తేదీ',voiceCheck:'వాయిస్ తనిఖీ',voiceHosted:'హోస్టెడ్ వాయిస్ అమర్చబడింది; నిర్ధారించడానికి ప్లే చేయండి.',voiceDevice:'పరికర వాయిస్ అందుబాటులో ఉంది.',voiceMissing:'సరిపడే వాయిస్ లేదు; రాత సూచనలు అందుబాటులో ఉన్నాయి.',aroundTime:'సుమారు సమయం',scheduleDisclaimer:'డేటాసెట్ సమయ పట్టిక · ప్రత్యక్షం కాదు',scheduleFound:'{date}న సుమారు {time}: డేటాసెట్‌లో తదుపరి బయలుదేరు {departure}{wait}. ఇది ప్రత్యక్షం కాదు.',scheduleMissing:'{date}న {time} తర్వాత డేటాసెట్‌లో ప్రయాణం లేదు. సమయం లేదా తేదీని మార్చండి.',scheduleWait:' · మార్పు కోసం {minutes} నిమిషాల నిరీక్షణ',exploreKicker:'ఏం చేయాలనుకుంటున్నారు?',exploreTitle:'చెన్నైలో తినండి లేదా చూడండి',exploreNote:'మూలంలో ధృవీకరించిన గమ్యాన్ని ఎంచుకుని, దానికి అనుసంధానించిన ట్రాన్సిట్ స్టాప్‌కు మార్గం ప్లాన్ చేయండి.',exploreSource:'పేర్లు, ప్రయాణ గమ్యాలు అందించిన రవాణా డేటాసెట్ నుంచి.',see:'చూడండి',eat:'తినండి',planHere:'ఈ ప్రయాణాన్ని ప్లాన్ చేయండి',chooseOrigin:'ఈ ప్రయాణాన్ని ప్లాన్ చేయడానికి పైన ప్రారంభ స్టాప్ ఎంచుకోండి.',destinationSource:'గమ్యస్థాన మూలం',transitAnchor:'రవాణా స్టాప్'});
+Object.assign(uiText.kn,{leaveOn:'ಪ್ರಯಾಣದ ದಿನಾಂಕ',voiceCheck:'ಧ್ವನಿ ಪರೀಕ್ಷೆ',voiceHosted:'ಹೋಸ್ಟ್ ಧ್ವನಿ ಸಿದ್ಧವಾಗಿದೆ; ಖಚಿತಪಡಿಸಲು ಪ್ಲೇ ಮಾಡಿ.',voiceDevice:'ಸಾಧನದ ಧ್ವನಿ ಲಭ್ಯವಿದೆ.',voiceMissing:'ಹೊಂದುವ ಧ್ವನಿ ಸಿಗಲಿಲ್ಲ; ಲಿಖಿತ ಸೂಚನೆಗಳಿವೆ.',aroundTime:'ಸುಮಾರು ಸಮಯ',scheduleDisclaimer:'ಡೇಟಾಸೆಟ್ ವೇಳಾಪಟ್ಟಿ · ನೇರವಲ್ಲ',scheduleFound:'{date}ರಂದು ಸುಮಾರು {time}: ಡೇಟಾಸೆಟ್‌ನ ಮುಂದಿನ ನಿರ್ಗಮನ {departure}{wait}. ಇದು ನೇರವಲ್ಲ.',scheduleMissing:'{date}ರಂದು {time} ನಂತರ ಡೇಟಾಸೆಟ್‌ನಲ್ಲಿ ಪ್ರಯಾಣವಿಲ್ಲ. ಸಮಯ ಅಥವಾ ದಿನಾಂಕ ಬದಲಿಸಿ.',scheduleWait:' · ಬದಲಾವಣೆಗೆ {minutes} ನಿಮಿಷ ಕಾಯುವಿಕೆ',exploreKicker:'ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?',exploreTitle:'ಚೆನ್ನೈನಲ್ಲಿ ತಿನ್ನಿ ಅಥವಾ ನೋಡಿ',exploreNote:'ಮೂಲದಲ್ಲಿ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಸಂಪರ್ಕಿತ ಸಾರಿಗೆ ನಿಲ್ದಾಣಕ್ಕೆ ಮಾರ್ಗ ಯೋಜಿಸಿ.',exploreSource:'ಹೆಸರುಗಳು ಮತ್ತು ಪ್ರಯಾಣದ ಗಮ್ಯಸ್ಥಾನಗಳು ನೀಡಿದ ಸಾರಿಗೆ ಡೇಟಾಸೆಟ್‌ನಿಂದ.',see:'ನೋಡಿ',eat:'ತಿನ್ನಿ',planHere:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಿ',chooseOrigin:'ಈ ಪ್ರಯಾಣ ಯೋಜಿಸಲು ಮೇಲಿನ ಆರಂಭಿಕ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ.',destinationSource:'ಸ್ಥಳದ ಮೂಲ',transitAnchor:'ಸಾರಿಗೆ ನಿಲ್ದಾಣ'});
+Object.assign(uiText.ml,{leaveOn:'യാത്രാ തീയതി',voiceCheck:'ശബ്ദ പരിശോധന',voiceHosted:'ഹോസ്റ്റഡ് ശബ്ദം ക്രമീകരിച്ചിട്ടുണ്ട്; ഉറപ്പാക്കാൻ പ്ലേ ചെയ്യൂ.',voiceDevice:'ഉപകരണ ശബ്ദം ലഭ്യമാണ്.',voiceMissing:'ചേരുന്ന ശബ്ദം കണ്ടെത്തിയില്ല; എഴുത്തിലുള്ള നിർദ്ദേശങ്ങൾ ലഭ്യമാണ്.',aroundTime:'ഏകദേശ സമയം',scheduleDisclaimer:'ഡാറ്റാസെറ്റ് സമയപ്പട്ടിക · തത്സമയമല്ല',scheduleFound:'{date} ഏകദേശം {time}: ഡാറ്റാസെറ്റിലെ അടുത്ത പുറപ്പെടൽ {departure}{wait}. തത്സമയമല്ല.',scheduleMissing:'{date} {time} കഴിഞ്ഞ് ഡാറ്റാസെറ്റിൽ യാത്രയില്ല. സമയമോ തീയതിയോ മാറ്റൂ.',scheduleWait:' · മാറിക്കയറാൻ {minutes} മിനിറ്റ് കാത്തിരിപ്പ്',exploreKicker:'എന്താണ് ചെയ്യേണ്ടത്?',exploreTitle:'ചെന്നൈയിൽ ഭക്ഷണം കഴിക്കൂ, കാഴ്ചകൾ കാണൂ',exploreNote:'സ്രോതസ്സിൽ സ്ഥിരീകരിച്ച ഇടം തിരഞ്ഞെടുത്ത് ബന്ധിപ്പിച്ച യാത്രാ സ്റ്റോപ്പിലേക്ക് വഴി പ്ലാൻ ചെയ്യൂ.',exploreSource:'പേരുകളും യാത്രാ ലക്ഷ്യങ്ങളും നൽകിയ ഗതാഗത ഡാറ്റാസെറ്റിൽ നിന്നുള്ളതാണ്.',see:'കാണുക',eat:'ഭക്ഷണം',planHere:'ഈ യാത്ര ആസൂത്രണം ചെയ്യൂ',chooseOrigin:'ഈ യാത്ര ആസൂത്രണം ചെയ്യാൻ മുകളിൽ ആരംഭ സ്റ്റോപ്പ് തിരഞ്ഞെടുക്കൂ.',destinationSource:'സ്ഥലത്തിന്റെ ഉറവിടം',transitAnchor:'യാത്രാ സ്റ്റോപ്പ്'});
 for (const [code, terms] of Object.entries({
   en:{city:'Chennai',suburban:'suburban',swap:'Swap starting point and destination',filterAria:'Filter routes by transit mode'},
   hi:{city:'चेन्नई',suburban:'उपनगरीय',swap:'शुरुआत और गंतव्य बदलें',filterAria:'यात्रा के साधन से मार्ग छाँटें'},
@@ -87,17 +88,33 @@ async function boot() {
   }
 }
 
-const exploreStopIds = {
-  see: ['MTC-2601', 'MTC-140', 'MTC-11152', 'MTC-5687', 'MTC-10171', 'MTC-11089'],
-  eat: ['MTC-9508', 'MTC-8934', 'MTC-200', 'MTC-40', 'MTC-8658', 'MTC-9582'],
+const visitorDestinations = {
+  see: [
+    { stopId: 'MTC-2601', name: 'Marina Beach', detail: 'Chennai District tourism', source: 'https://chennai.nic.in/tourism/places-of-interest/' },
+    { stopId: 'MTC-140', name: 'Valluvar Kottam', detail: 'Chennai District tourism', source: 'https://chennai.nic.in/tourism/places-of-interest/' },
+    { stopId: 'MTC-11152', name: 'Fort St. George Museum', detail: 'Chennai District tourism', source: 'https://chennai.nic.in/tourism/places-of-interest/' },
+  ],
+  eat: [
+    { stopId: 'MTC-9508', name: 'Triplicane food heritage', detail: 'Rathna Cafe, Basha Halwa Wala and other food stops documented by the Ministry of Tourism · walking distances not supplied', source: 'https://utsav.gov.in/view-event/heritage-food-walk-chennai-1' },
+    { stopId: 'MTC-8934', name: 'Sri Krishna Sweets', detail: 'Dataset stop name · check the official store page for current branches', source: 'https://srikrishnasweets.com/pages/sri-krishna-sweets-stores' },
+  ],
 };
 
+// The source feed has no translated stop-name column. These visitor-facing aliases
+// cover common demo/search stops; the English GTFS name remains the canonical label.
+const regionalStopAliases = {
+  hi: { 'CMRL-117':['चेन्नई हवाई अड्डा','एयरपोर्ट मेट्रो'], 'CMRL-104':['सेंट्रल मेट्रो','चेन्नई सेंट्रल'], 'CMRL-202':['एग्मोर मेट्रो','एग्मोर'], 'SRR-MS':['एग्मोर','चेन्नई एग्मोर'], 'SRR-TBM':['तांबरम'], 'MTC-2601':['मरीना बीच'], 'MTC-140':['वल्लुवर कोट्टम'], 'MTC-11152':['फोर्ट सेंट जॉर्ज संग्रहालय'], 'MTC-9508':['रथना कैफे','त्रिप्लिकेन रथना कैफे'], 'MTC-8934':['श्री कृष्णा स्वीट्स'] },
+  ta: { 'CMRL-117':['சென்னை விமான நிலையம்','விமான நிலைய மெட்ரோ'], 'CMRL-104':['சென்ட்ரல் மெட்ரோ','சென்னை சென்ட்ரல்'], 'CMRL-202':['எழும்பூர் மெட்ரோ','எழும்பூர்'], 'SRR-MS':['எழும்பூர்','சென்னை எழும்பூர்'], 'SRR-TBM':['தாம்பரம்'], 'MTC-2601':['மெரினா கடற்கரை'], 'MTC-140':['வள்ளுவர் கோட்டம்'], 'MTC-11152':['புனித ஜார்ஜ் கோட்டை அருங்காட்சியகம்'], 'MTC-9508':['ரத்னா கஃபே','திருவல்லிக்கேணி ரத்னா கஃபே'], 'MTC-8934':['ஸ்ரீ கிருஷ்ணா ஸ்வீட்ஸ்'] },
+  te: { 'CMRL-117':['చెన్నై విమానాశ్రయం','విమానాశ్రయ మెట్రో'], 'CMRL-104':['సెంట్రల్ మెట్రో','చెన్నై సెంట్రల్'], 'CMRL-202':['ఎగ్మోర్ మెట్రో','ఎగ్మోర్'], 'SRR-MS':['ఎగ్మోర్','చెన్నై ఎగ్మోర్'], 'SRR-TBM':['తాంబరం'], 'MTC-2601':['మెరీనా బీచ్'], 'MTC-140':['తిరువళ్లువర్ కొట్టం'], 'MTC-11152':['ఫోర్ట్ సెయింట్ జార్జ్ మ్యూజియం'], 'MTC-9508':['రత్నా కేఫ్','ట్రిప్లికేన్ రత్నా కేఫ్'], 'MTC-8934':['శ్రీ కృష్ణ స్వీట్స్'] },
+  kn: { 'CMRL-117':['ಚೆನ್ನೈ ವಿಮಾನ ನಿಲ್ದಾಣ','ವಿಮಾನ ನಿಲ್ದಾಣ ಮೆಟ್ರೋ'], 'CMRL-104':['ಸೆಂಟ್ರಲ್ ಮೆಟ್ರೋ','ಚೆನ್ನೈ ಸೆಂಟ್ರಲ್'], 'CMRL-202':['ಎಗ್ಮೋರ್ ಮೆಟ್ರೋ','ಎಗ್ಮೋರ್'], 'SRR-MS':['ಎಗ್ಮೋರ್','ಚೆನ್ನೈ ಎಗ್ಮೋರ್'], 'SRR-TBM':['ತಾಂಬರಂ'], 'MTC-2601':['ಮರೀನಾ ಬೀಚ್'], 'MTC-140':['ವಳ್ಳುವರ್ ಕೊಟ್ಟಂ'], 'MTC-11152':['ಫೋರ್ಟ್ ಸೇಂಟ್ ಜಾರ್ಜ್ ಮ್ಯೂಸಿಯಂ'], 'MTC-9508':['ರತ್ನಾ ಕೆಫೆ','ತಿರುಳ್ಳಿಕೇಣಿ ರತ್ನಾ ಕೆಫೆ'], 'MTC-8934':['ಶ್ರೀ ಕೃಷ್ಣ ಸ್ವೀಟ್ಸ್'] },
+  ml: { 'CMRL-117':['ചെന്നൈ വിമാനത്താവളം','വിമാനത്താവള മെട്രോ'], 'CMRL-104':['സെൻട്രൽ മെട്രോ','ചെന്നൈ സെൻട്രൽ'], 'CMRL-202':['എഗ്മോർ മെട്രോ','എഗ്മോർ'], 'SRR-MS':['എഗ്മോർ','ചെന്നൈ എഗ്മോർ'], 'SRR-TBM':['താംബരം'], 'MTC-2601':['മറീന ബീച്ച്'], 'MTC-140':['വള്ളുവർ കോട്ടം'], 'MTC-11152':['ഫോർട്ട് സെന്റ് ജോർജ് മ്യൂസിയം'], 'MTC-9508':['രത്ന കഫേ','തിരുവള്ളിക്കേണി രത്ന കഫേ'], 'MTC-8934':['ശ്രീകൃഷ്ണ സ്വീറ്റ്സ്'] },
+};
 function renderExplore(category = state.exploreCategory) {
   state.exploreCategory = category;
   document.querySelectorAll('[data-explore]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.explore === category)));
   if (!state.data || !exploreCards) return;
-  const stops = (exploreStopIds[category] || []).map(id => state.data.stopsById[id]).filter(Boolean);
-  exploreCards.innerHTML = stops.map(stop => `<article class="explore-card"><div><strong>${escapeHtml(stop.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(stop.name)}"></small></div><small>${escapeHtml(serviceName({ system: stop.system }))}</small><button type="button" data-explore-stop="${escapeHtml(stop.id)}">${escapeHtml(tr('planHere'))} ↗</button></article>`).join('');
+  const destinations = (visitorDestinations[category] || []).map(item => ({ ...item, stop: state.data.stopsById[item.stopId] })).filter(item => item.stop);
+  exploreCards.innerHTML = destinations.map(item => `<article class="explore-card"><div><strong>${escapeHtml(item.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(item.name)}"></small></div><p>${escapeHtml(item.detail)}</p><small>${escapeHtml(tr('transitAnchor'))}: <span data-localize-name="${escapeHtml(item.stop.name)}">${escapeHtml(item.stop.name)}</span></small><a class="explore-source" href="${escapeHtml(item.source)}" target="_blank" rel="noreferrer">${escapeHtml(tr('destinationSource'))} ↗</a><button type="button" data-explore-stop="${escapeHtml(item.stop.id)}">${escapeHtml(tr('planHere'))} ↗</button></article>`).join('');
   localizeStopNodes(exploreCards);
   exploreCards.querySelectorAll('[data-explore-stop]').forEach(button => button.addEventListener('click', () => {
     const stop = state.data.stopsById[button.dataset.exploreStop];
@@ -140,7 +157,8 @@ function attachAutocomplete(input, box, key) {
 
 function matchingStops(value) {
   const query = value.trim().toLowerCase();
-  const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query) || localizedNameCache.get(`${state.lang}:${stop.name}`)?.toLowerCase().includes(query));
+  const aliases = regionalStopAliases[state.lang] || {};
+  const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query) || localizedNameCache.get(`${state.lang}:${stop.name}`)?.toLowerCase().includes(query) || (aliases[stop.id] || []).some(alias => alias.toLowerCase().includes(query)));
   let matches = direct;
   if (!matches.length) {
     const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
@@ -206,6 +224,7 @@ document.querySelector('#language-select').addEventListener('change', event => {
   state.lang = event.currentTarget.value;
   try { window.localStorage?.setItem('wayfinder-language', state.lang); } catch { /* Keep the session language even if persistence is blocked. */ }
   applyLanguage();
+  refreshVoiceStatus();
   showSelectedLocalization(fromInput, state.selectedFrom?.name);
   showSelectedLocalization(toInput, state.selectedTo?.name);
   renderExplore();
@@ -260,6 +279,23 @@ function tr(key, values = {}) {
   return value;
 }
 
+function refreshVoiceStatus() {
+  const output = document.querySelector('#voice-status');
+  if (!output) return;
+  const voices = 'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
+  const hasDeviceVoice = voices.some(voice => voice.lang.toLowerCase().startsWith(languageCodes[state.lang]));
+  output.textContent = hasDeviceVoice ? tr('voiceDevice') : hostedSpeechConfigured ? tr('voiceHosted') : tr('voiceMissing');
+}
+
+async function loadVoiceStatus() {
+  try {
+    const response = await fetch('/api/status');
+    if (response.ok) hostedSpeechConfigured = Boolean((await response.json()).voice);
+  } catch { hostedSpeechConfigured = false; }
+  refreshVoiceStatus();
+  if ('speechSynthesis' in window) window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoiceStatus);
+}
+
 function applyLanguage() {
   document.documentElement.lang = languageTags[state.lang] || 'en-IN';
   document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = tr(node.dataset.i18n); });
@@ -271,6 +307,7 @@ function applyLanguage() {
 }
 
 applyLanguage();
+loadVoiceStatus();
 
 document.querySelector('#journey-form').addEventListener('submit', event => {
   event.preventDefault();

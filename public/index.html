@@ -12,6 +12,7 @@
   <style>
     .voice-select{display:flex;align-items:center;gap:7px;margin-left:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
     .voice-select>span{font-size:13px;color:var(--muted);font-weight:700}
+    .voice-status{display:block;max-width:190px;margin-left:8px;color:var(--muted);font-size:9px;line-height:1.35}
     .voice-select select{border:0;background:transparent;color:var(--ink);font:700 11px 'DM Sans';outline:0;cursor:pointer}
     .journey-card{grid-template-columns:minmax(0,1fr) auto}
     .journey-card>div:first-child{min-width:0}
@@ -44,6 +45,8 @@
     .explore-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .explore-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
     .explore-card strong{font:700 13px Manrope,sans-serif}
+    .explore-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.45}
+    .explore-source{color:var(--orange);font-size:10px;text-underline-offset:2px}
     .explore-card small{color:var(--muted);font-size:10px}
     .explore-card .localized-name{color:var(--orange);font-size:11px}
     .explore-card button{justify-self:start;border:0;border-radius:7px;background:#f2d9ca;color:#743d27;padding:8px 10px;font:600 10px 'DM Sans';cursor:pointer}
@@ -65,7 +68,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Wayfinder Chennai home"><span class="brand-mark">W</span><span>WAYFINDER <small>CHENNAI</small></span></a>
-    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><label class="voice-select"><span aria-hidden="true">🌐</span><select id="language-select" aria-label="Language" data-i18n-aria="languageLabel"><option value="en">English</option><option value="hi">हिन्दी · Hindi</option><option value="ta">தமிழ் · Tamil</option><option value="te">తెలుగు · Telugu</option><option value="kn">ಕನ್ನಡ · Kannada</option><option value="ml">മലയാളം · Malayalam</option></select></label></div>
+    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><label class="voice-select"><span aria-hidden="true">🌐</span><select id="language-select" aria-label="Language" data-i18n-aria="languageLabel"><option value="en">English</option><option value="hi">हिन्दी · Hindi</option><option value="ta">தமிழ் · Tamil</option><option value="te">తెలుగు · Telugu</option><option value="kn">ಕನ್ನಡ · Kannada</option><option value="ml">മലയാളം · Malayalam</option></select></label><small id="voice-status" class="voice-status" aria-live="polite"></small></div>
   </header>
   <main>
     <section class="intro">
