@@ -4,14 +4,13 @@ A walk-up transit kiosk for visitors who want simple directions across Chennai b
 
 ## Run it
 
-Requirements are Node.js 18 or newer and Python 3.
+Requirements are Node.js 18 or newer. Python 3 is only needed when rebuilding the compact route index.
 
 ```sh
-npm run build:data
 npm start
 ```
 
-Open `http://localhost:4173`. The data build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
+Open `http://localhost:4173`. The compact route index is included in the repository, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The data build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
 The generated browser index is `public/data/transit.json`. It contains stop names, route labels and one representative stop pattern per distinct route direction. It does not include the full 55 MB stop-times file.
 
@@ -26,9 +25,18 @@ OPENAI_API_KEY=your-key
 ELEVENLABS_API_KEY=your-key
 ```
 
-The server reads these keys and calls the providers. Browser JavaScript never receives the keys. `.env` is ignored by Git. You can set `OPENAI_BASE_URL` and `OPENAI_MODEL` for a compatible chat-completions provider. The route explainer defaults to `gpt-4o-mini`.
+The server reads these keys and calls the providers. Browser JavaScript never receives the keys. `.env` is ignored by Git. `OPENAI_BASE_URL` and `OPENAI_MODEL` select an OpenAI-compatible chat-completions provider. The default is OpenAI with `gpt-4o-mini`.
 
-The voice selector cycles through English, Hindi and Tamil. English speech reads route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. Both AI and voice keys are needed for Hindi or Tamil audio.
+For an OpenRouter key, use these local settings instead:
+
+```text
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=prime-intellect/intellect-4:free
+```
+
+If that free model is temporarily rate-limited, the server retries once with OpenRouter's `openrouter/free` router. Free models can still be busy or rate-limited.
+
+The voice selector cycles through English, Hindi and Tamil. English speech reads route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries the browser's built-in speech voice. Both AI and voice keys are needed for ElevenLabs speech in Hindi or Tamil.
 
 ## Existing tools and the gap we are testing
 
@@ -54,4 +62,4 @@ Dataset sources and licences listed in the supplied README:
 1. Enter two stops from autocomplete and show that the route comes from the Chennai dataset.
 2. Ask the AI guide to explain the route, then play the directions in the selected language.
 3. Explain the data limits honestly. The current route finder returns direct-service matches and treats metro times as indicative.
-4. For a slow-internet twist, the route index is generated locally and route search remains local. AI explanation and new speech generation need network access, so the written route remains visible as the fallback.
+4. For a slow-internet twist, the route index is generated locally and route search remains local. AI explanation and ElevenLabs generation need network access. Written directions remain visible, and browser speech is attempted when ElevenLabs is unavailable.
