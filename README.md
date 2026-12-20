@@ -18,7 +18,7 @@ The generated browser index is `public/data/transit.json`. It contains stop name
 
 ## AI and voice
 
-Route matching uses GTFS records. The LLM receives the selected route and stop names and turns those facts into a short visitor-friendly explanation. It is told to avoid inventing live service status, fares or platform information. The LLM is optional until its key is configured.
+Route matching uses GTFS records. The LLM receives the selected route and stop names and returns a concise visitor-friendly explanation. The prompt asks it to avoid Markdown, avoid listing every stop, and not invent live status, fares, platforms or exact timings. If the provider is unavailable, the screen shows a short route summary from the dataset.
 
 Copy `.env.example` to `.env`, then add credentials locally:
 
@@ -38,7 +38,7 @@ OPENAI_MODEL=prime-intellect/intellect-4:free
 
 If that free model is temporarily rate-limited, the server retries once with OpenRouter's `openrouter/free` router. Free models can still be busy or rate-limited.
 
-The voice selector cycles through English, Hindi and Tamil. English speech reads route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries the browser's built-in speech voice. Both AI and voice keys are needed for ElevenLabs speech in Hindi or Tamil.
+The voice selector offers English, Hindi and Tamil. English speech reads concise route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries a matching voice installed on the device. It does not read English text in a selected Hindi or Tamil voice.
 
 ## Existing tools and the gap we are testing
 
