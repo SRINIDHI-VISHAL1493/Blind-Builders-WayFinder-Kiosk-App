@@ -1,4 +1,4 @@
-const { handle } = require('../server');
+const { handle } = require('../lib/wayfinder-server');
 
 module.exports = async function wayfinderApi(request, response) {
   try {

@@ -4,7 +4,7 @@
   "private": true,
   "description": "A multilingual transit kiosk for visitors to Chennai",
   "scripts": {
-    "start": "node server.js",
+    "start": "node lib/wayfinder-server.js",
     "build:data": "python3 scripts/build_data.py"
   }
 }
