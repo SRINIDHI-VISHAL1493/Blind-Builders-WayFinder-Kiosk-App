@@ -8,10 +8,13 @@ const results = document.querySelector('#results');
 async function boot() {
   const status = document.querySelector('#data-status');
   try {
-    const response = await fetch('/data/transit.json');
+    const response = await fetch('/data/transit.json.gz');
     if (!response.ok) throw new Error('No route index');
     state.data = await response.json();
-    status.textContent = `${state.data.stops.length.toLocaleString()} stops indexed`;
+    state.data.routesById = Object.fromEntries(state.data.routes.map(route => [route.id, route]));
+    state.data.stopsById = Object.fromEntries(state.data.stops.map(stop => [stop.id, stop]));
+    state.data.tripCount = state.data.patterns.reduce((sum, pattern) => sum + pattern.trips.length, 0);
+    status.textContent = `${state.data.stops.length.toLocaleString()} stops · ${state.data.tripCount.toLocaleString()} trips indexed`;
   } catch {
     status.textContent = 'Dataset setup needed';
     status.style.color = '#b64f32';
@@ -92,7 +95,7 @@ function findRoutes(fromId, toId) {
     if (start < 0 || end < 0) continue;
     const route = state.data.routesById?.[pattern.routeId] || state.data.routes.find(item => item.id === pattern.routeId);
     if (!route) continue;
-    output.push({ route, sequence: pattern.stops.slice(start, end + 1) });
+    output.push({ route, pattern, startIndex: start, sequence: pattern.stops.slice(start, end + 1) });
   }
   output.sort((a, b) => a.sequence.length - b.sequence.length || a.route.short.localeCompare(b.route.short));
   return output.slice(0, 3);
@@ -102,12 +105,30 @@ function renderRoutes() {
   results.classList.remove('hidden');
   const { from, to, options } = state.journey;
   results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} direct option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
-    const names = option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id);
-    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
+    const names = option.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
+    const departureTimes = option.pattern.trips.map(trip => trip.times[option.startIndex]?.[1]).filter(Boolean).sort();
+    const timeSpan = departureTimes.length ? `Dataset departures ${departureTimes[0]}–${departureTimes[departureTimes.length - 1]} · ${departureTimes.length.toLocaleString()} trips` : `${option.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
+    const detail = [timeSpan, fareFor(option.route.id), stationRidership(to.name)].filter(Boolean).join(' · ');
+    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div><div class="route-sub">${escapeHtml(detail)}. Times are indicative, not live.</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function fareFor(routeId) {
+  const rules = state.data.tables?.fare_rules || [], attributes = state.data.tables?.fare_attributes || [];
+  const ids = new Set(rules.filter(row => row.route_id === routeId).map(row => row.fare_id));
+  const fares = attributes.filter(row => ids.has(row.fare_id));
+  const prices = [...new Set(fares.map(row => `${row.currency_type || ''} ${row.price}`.trim()))];
+  return prices.length ? `Dataset fare ${prices.join('/')}` : '';
+}
+
+function stationRidership(name) {
+  const summary = state.data.tables?.metro_ridership_station_summary || [];
+  const norm = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const record = summary.find(row => norm(row.canonical_station_name || row.cmrl_name) === norm(name));
+  return record?.boardings_weekday ? `Metro weekday boardings ${Number(record.boardings_weekday).toLocaleString()} (dataset)` : '';
 }
 
 function selectedOption(index) { return state.journey.options[index]; }

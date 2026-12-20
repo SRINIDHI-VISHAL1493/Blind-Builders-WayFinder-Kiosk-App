@@ -6,15 +6,15 @@ A walk-up transit kiosk for visitors who want simple directions across Chennai b
 
 ## Run it
 
-Requirements are Node.js 18 or newer. Python 3 is only needed when rebuilding the compact route index.
+Requirements are Node.js 18 or newer. Python 3 is only needed when rebuilding the dataset bundle.
 
 ```sh
 npm start
 ```
 
-Open `http://localhost:4173`. The compact route index is included in the repository, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The data build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
+Open `http://localhost:4173`. The compressed dataset bundle is included, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
-The generated browser index is `public/data/transit.json`. It contains stop names, route labels and one representative stop pattern per distinct route direction. It does not include the full 55 MB stop-times file.
+The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule coverage and shows matching fare/ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
 
 ## AI and voice
 
@@ -52,7 +52,7 @@ Our design hypothesis is that a walk-up kiosk can serve a visitor who does not s
 
 ## Data notes
 
-The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels its service information accordingly. It searches direct single-service routes for the first build. If there is no direct route, it says so instead of inventing a transfer.
+The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search currently returns direct single-service routes. Transfer and pathway records are retained in the bundle for future multi-leg routing; if no direct service is found, the app says so rather than inventing one.
 
 Dataset sources and licences listed in the supplied README:
 

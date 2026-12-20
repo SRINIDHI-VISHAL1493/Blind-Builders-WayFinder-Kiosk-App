@@ -14,7 +14,7 @@ function loadEnv(file) {
   }
 }
 
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.gz': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
 
 async function readBody(request) {
   let body = '';
@@ -99,7 +99,7 @@ async function handle(request, response) {
   try {
     const stat = fs.statSync(filePath);
     if (stat.isDirectory()) filePath = path.join(filePath, 'index.html');
-    response.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream' });
+    response.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream', ...(filePath.endsWith('.json.gz') ? { 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' } : {}) });
     fs.createReadStream(filePath).pipe(response);
   } catch { response.writeHead(404); response.end('Not found'); }
 }
