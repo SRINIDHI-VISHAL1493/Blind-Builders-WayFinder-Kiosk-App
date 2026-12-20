@@ -13,6 +13,7 @@ Chennai One already combines bus, metro and suburban train journey planning. MTC
 ## Features
 
 - Stop autocomplete groups station platforms under the station name.
+- Shows each supplied English stop name with an on-demand local-script phonetic spelling in Hindi, Tamil, Telugu, Kannada or Malayalam, in suggestions, selected fields and route stop lists. These are pronunciation aids, not official translated station names; English dataset spellings remain primary. The spellings come from Google Input Tools and need network access.
 - Persistent Bus, Metro and Train filters let visitors narrow the route options.
 - Localizes kiosk controls, route details and spoken fallback into English, Hindi, Tamil, Telugu, Kannada and Malayalam. The selected language is remembered on the device.
 - Finds direct and one-transfer journeys across MTC buses, Chennai Metro and suburban rail.

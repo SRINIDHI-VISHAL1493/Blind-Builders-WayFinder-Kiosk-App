@@ -2,6 +2,7 @@ const state = { data: null, selectedFrom: null, selectedTo: null, journey: null,
 const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam' };
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta', te: 'te', kn: 'kn', ml: 'ml' };
 const languageTags = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN' };
+const localizedNameCache = new Map();
 try {
   const savedLanguage = window.localStorage?.getItem('wayfinder-language');
   if (languageNames[savedLanguage]) state.lang = savedLanguage;
@@ -76,18 +77,21 @@ async function boot() {
 function attachAutocomplete(input, box, key) {
   input.addEventListener('input', () => {
     state[key] = null;
+    showSelectedLocalization(input, null);
     state.journey = null;
     stopPlayback();
     results.classList.add('hidden');
     input.closest('.place-field').classList.remove('selected');
     if (!state.data || input.value.trim().length < 2) { box.classList.remove('open'); return; }
     const matches = matchingStops(input.value).slice(0, 7);
-    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span>${escapeHtml(stop.name)}</span><small>${escapeHtml(serviceName({ system: stop.system }))}</small></button>`).join('') || `<div class="suggestion">${escapeHtml(tr('noSuggestions'))}</div>`;
+    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span class="suggestion-names"><strong>${escapeHtml(stop.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(stop.name)}"></small></span><small>${escapeHtml(serviceName({ system: stop.system }))}</small></button>`).join('') || `<div class="suggestion">${escapeHtml(tr('noSuggestions'))}</div>`;
+    localizeStopNodes(box);
     box.classList.add('open');
     box.querySelectorAll('[data-index]').forEach(button => button.addEventListener('click', () => {
       const stop = matches[Number(button.dataset.index)];
       state[key] = stop;
       input.value = stop.name;
+      showSelectedLocalization(input, stop.name);
       input.closest('.place-field').classList.add('selected');
       box.classList.remove('open');
     }));
@@ -97,7 +101,7 @@ function attachAutocomplete(input, box, key) {
 
 function matchingStops(value) {
   const query = value.trim().toLowerCase();
-  const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query));
+  const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query) || localizedNameCache.get(`${state.lang}:${stop.name}`)?.toLowerCase().includes(query));
   let matches = direct;
   if (!matches.length) {
     const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
@@ -139,6 +143,8 @@ attachAutocomplete(toInput, document.querySelector('#to-options'), 'selectedTo')
 document.querySelector('#swap-button').addEventListener('click', () => {
   const from = state.selectedFrom; state.selectedFrom = state.selectedTo; state.selectedTo = from;
   const text = fromInput.value; fromInput.value = toInput.value; toInput.value = text;
+  showSelectedLocalization(fromInput, state.selectedFrom?.name);
+  showSelectedLocalization(toInput, state.selectedTo?.name);
 });
 
 document.querySelectorAll('[data-destination]').forEach(button => button.addEventListener('click', () => {
@@ -161,8 +167,51 @@ document.querySelector('#language-select').addEventListener('change', event => {
   state.lang = event.currentTarget.value;
   try { window.localStorage?.setItem('wayfinder-language', state.lang); } catch { /* Keep the session language even if persistence is blocked. */ }
   applyLanguage();
+  showSelectedLocalization(fromInput, state.selectedFrom?.name);
+  showSelectedLocalization(toInput, state.selectedTo?.name);
   if (state.journey) renderRoutes();
 });
+
+function showSelectedLocalization(input, name) {
+  const target = input.closest('.place-field').querySelector('.place-localized');
+  target.textContent = '';
+  target.removeAttribute('data-localize-name');
+  if (name && state.lang !== 'en') {
+    target.dataset.localizeName = name;
+    localizeStopNodes(target);
+  }
+}
+
+async function localizeStopNodes(root) {
+  if (!root || state.lang === 'en') return;
+  const language = state.lang;
+  const nodes = [...root.querySelectorAll('[data-localize-name]')];
+  if (root.matches?.('[data-localize-name]')) nodes.push(root);
+  const missing = new Set();
+  for (const node of nodes) {
+    const name = node.dataset.localizeName;
+    const cached = localizedNameCache.get(`${language}:${name}`);
+    if (cached) node.textContent = cached;
+    else missing.add(name);
+  }
+  if (!missing.size) return;
+  try {
+    const pending = [...missing];
+    while (pending.length) {
+      const batch = pending.splice(0, 60);
+      const response = await fetch('/api/transliterate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names: batch, language }) });
+      if (!response.ok) return;
+      const data = await response.json();
+      for (const [name, phonetic] of Object.entries(data.names || {})) {
+        if (phonetic) localizedNameCache.set(`${language}:${name}`, phonetic);
+      }
+    }
+    if (language !== state.lang) return;
+    for (const node of nodes) {
+      if (node.isConnected) node.textContent = localizedNameCache.get(`${language}:${node.dataset.localizeName}`) || '';
+    }
+  } catch { /* Keep the original dataset spelling visible if transliteration is offline. */ }
+}
 
 function tr(key, values = {}) {
   let value = uiText[state.lang]?.[key] ?? uiText.en[key] ?? key;
@@ -417,12 +466,13 @@ function renderRoutes() {
       const transferFrom = state.data.stopsById[option.transfer?.fromId]?.name || option.transfer?.fromId || '';
       const transferTo = state.data.stopsById[option.transfer?.toId]?.name || option.transfer?.toId || '';
       const transfer = legIndex ? `<div class="route-sub transfer-note">${escapeHtml(tr('transferAt', { from: transferFrom, to: transferTo !== transferFrom ? ` → ${transferTo}` : '' }))} · ${escapeHtml(tr('transferCompatible', { minutes: transferMinutes }))}${option.transfer.waitSeconds > option.transfer.minimumSeconds ? escapeHtml(tr('scheduledWait', { minutes: Math.ceil(option.transfer.waitSeconds / 60) })) : ''}</div>` : '';
-      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
+      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(name)}"></small><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
     }).join('');
     return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))} · ${escapeHtml(tr('stopsTotal', { count: option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0) }))}. ${escapeHtml(tr('timesNote'))}</span><span class="route-pill">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">${escapeHtml(tr('aiGuide'))}</button><button class="ai-button" data-action="speak">${escapeHtml(tr('spoken'))}</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">${escapeHtml(tr('pause'))}</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
+  localizeStopNodes(results);
   results.querySelectorAll('[data-action="toggle-playback"]').forEach(button => button.addEventListener('click', () => togglePlayback(button)));
   results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }

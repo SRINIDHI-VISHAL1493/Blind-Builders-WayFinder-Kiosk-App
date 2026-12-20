@@ -22,10 +22,19 @@
     .journey-card .transfer-note{margin:12px 0 8px;color:#f0a982;font-weight:700}
     .journey-card .route-title{overflow-wrap:anywhere}
     .journey-card .route-pill{white-space:nowrap}
+    .place-field{grid-template-rows:17px 29px auto}
+    .place-localized{grid-column:2;color:var(--muted);font-size:10px;line-height:1.35}
+    .place-localized:empty{display:none}
+    .suggestion{align-items:center;gap:12px}
+    .suggestion-names{display:grid;gap:3px;min-width:0}
+    .suggestion-names strong{font:inherit}
+    .suggestion-names .localized-name{color:#77796f;font-size:11px;font-weight:500}
+    .step .localized-name{color:#f0a982;font-size:10px;margin-top:2px}
+    .step .localized-name:empty{display:none}
     .journey-card .steps{grid-column:1/-1;width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:10px}
     .journey-card .step{flex:0 0 124px;min-width:124px}
     .journey-card .ai-actions,.journey-card .result-message{grid-column:1/-1;min-width:0}
-    @media(max-width:470px){.journey-card .steps{display:flex}.journey-card .step{padding:13px 10px 0 0;border-top:1px solid #738076;border-left:0}.journey-card .step:before{top:8px;left:0}.journey-card .step strong,.journey-card .step small{display:block;margin-right:0}}
+    @media(max-width:470px){.place-field{grid-template-rows:15px 27px auto}.journey-card .steps{display:flex}.journey-card .step{padding:13px 10px 0 0;border-top:1px solid #738076;border-left:0}.journey-card .step:before{top:8px;left:0}.journey-card .step strong,.journey-card .step small{display:block;margin-right:0}}
   </style>
 </head>
 <body>
@@ -43,9 +52,9 @@
     <section class="planner" aria-labelledby="planner-title">
       <div class="planner-head"><div><span class="section-kicker" data-i18n="plannerLabel">JOURNEY PLANNER</span><h2 id="planner-title" data-i18n="plannerTitle">Where would you like to go?</h2></div><span class="step-tag" data-i18n="stepPlan">STEP 01 · PLAN</span></div>
       <form id="journey-form" autocomplete="off">
-        <div class="place-field"><span class="place-icon origin-icon">●</span><label for="from-stop" data-i18n="startingFrom">STARTING FROM</label><input id="from-stop" data-i18n-placeholder="fromPlaceholder" placeholder="Choose a stop or station" required><div id="from-options" class="suggestions" role="listbox"></div></div>
+        <div class="place-field"><span class="place-icon origin-icon">●</span><label for="from-stop" data-i18n="startingFrom">STARTING FROM</label><input id="from-stop" data-i18n-placeholder="fromPlaceholder" placeholder="Choose a stop or station" required><small class="place-localized" aria-live="polite"></small><div id="from-options" class="suggestions" role="listbox"></div></div>
       <button class="swap" type="button" id="swap-button" aria-label="Swap starting point and destination" data-i18n-aria="swap">↕</button>
-        <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop" data-i18n="goingTo">GOING TO</label><input id="to-stop" data-i18n-placeholder="toPlaceholder" placeholder="Where do you want to go?" required><div id="to-options" class="suggestions" role="listbox"></div></div>
+        <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop" data-i18n="goingTo">GOING TO</label><input id="to-stop" data-i18n-placeholder="toPlaceholder" placeholder="Where do you want to go?" required><small class="place-localized" aria-live="polite"></small><div id="to-options" class="suggestions" role="listbox"></div></div>
         <button class="find-button" type="submit"><span data-i18n="findWay">Find my way</span><span class="arrow">↗</span></button>
       </form>
       <div class="mode-filters" role="group" aria-label="Filter routes by transit mode" data-i18n-aria="filterAria"><span data-i18n="showModes">SHOW MODES</span><button type="button" data-mode="bus" aria-pressed="true" data-i18n="bus">Bus</button><button type="button" data-mode="metro" aria-pressed="true" data-i18n="metro">Metro</button><button type="button" data-mode="train" aria-pressed="true" data-i18n="train">Train</button></div>

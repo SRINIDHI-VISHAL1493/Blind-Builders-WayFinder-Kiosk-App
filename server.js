@@ -15,6 +15,7 @@ function loadEnv(file) {
 }
 
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.gz': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
+const transliterationCache = new Map();
 
 async function readBody(request) {
   let body = '';
@@ -63,6 +64,29 @@ async function handle(request, response) {
       }
       return sendJson(response, 200, { text: data.choices?.[0]?.message?.content || 'Please follow the route steps shown on screen.' });
     } catch { return sendJson(response, 400, { error: 'Could not read the route request.' }); }
+  }
+  if (request.method === 'POST' && url.pathname === '/api/transliterate') {
+    try {
+      const { names, language } = await readBody(request);
+      if (!['hi', 'ta', 'te', 'kn', 'ml'].includes(language) || !Array.isArray(names) || names.length > 100 || names.some(name => typeof name !== 'string' || name.length > 120)) {
+        return sendJson(response, 400, { error: 'Provide up to 100 stop names and a supported Indian language code.' });
+      }
+      const localized = await Promise.all([...new Set(names)].map(async name => {
+        const cacheKey = `${language}:${name}`;
+        if (transliterationCache.has(cacheKey)) return [name, transliterationCache.get(cacheKey)];
+        try {
+          const inputName = language === 'ml' && /^navalur$/i.test(name.trim()) ? 'Navaloor' : name;
+          const params = new URLSearchParams({ text: inputName, itc: `${language}-t-i0-und`, num: '1', cp: '0', cs: '1', ie: 'utf-8', oe: 'utf-8' });
+          const result = await fetch(`https://inputtools.google.com/request?${params}`, { signal: AbortSignal.timeout(4000) });
+          if (!result.ok) return [name, ''];
+          const data = await result.json();
+          const phonetic = data?.[0] === 'SUCCESS' ? data?.[1]?.[0]?.[1]?.[0] : '';
+          if (typeof phonetic === 'string' && phonetic && phonetic !== name) transliterationCache.set(cacheKey, phonetic);
+          return [name, typeof phonetic === 'string' ? phonetic : ''];
+        } catch { return [name, '']; }
+      }));
+      return sendJson(response, 200, { names: Object.fromEntries(localized) });
+    } catch { return sendJson(response, 400, { error: 'Could not read the stop-name request.' }); }
   }
   if (request.method === 'POST' && url.pathname === '/api/speech') {
     if (!process.env.ELEVENLABS_API_KEY) return sendJson(response, 503, { error: 'Add ELEVENLABS_API_KEY to your local .env file to enable spoken directions.' });
