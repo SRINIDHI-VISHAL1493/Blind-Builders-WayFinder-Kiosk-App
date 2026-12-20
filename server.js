@@ -33,13 +33,15 @@ async function handle(request, response) {
   if (request.method === 'POST' && url.pathname === '/api/explain') {
     if (!process.env.OPENAI_API_KEY) return sendJson(response, 503, { error: 'Add OPENAI_API_KEY to your local .env file to enable the AI guide.' });
     try {
-      const { journey, language = 'English' } = await readBody(request);
+      const { journey, language = 'English', speech = false } = await readBody(request);
       const stopList = journey && (journey.stops || journey.steps);
       if (!journey || !Array.isArray(stopList) || stopList.length > 30) return sendJson(response, 400, { error: 'A valid journey is required.' });
       const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
       const requestHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` };
       const requestBody = { model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.2, messages: [
-          { role: 'system', content: `You are a careful Chennai transit kiosk guide. Reply in ${language} using 3 or 4 short plain-text sentences, under 60 words. Do not use Markdown, headings, bold text, or bullet lists. Use only the provided route facts. State the origin, service or services in order, destination, and stop count. If one transfer is listed, clearly say where to get off and where to board the next service. Do not invent direction signs, fares, platforms, live status, or exact times. End with a brief note that timetable data is indicative and not live.` },
+          { role: 'system', content: speech
+            ? `You are a careful Chennai transit voice guide. Write only speakable directions in ${language}, using its native script. Use 3 or 4 short sentences under 60 words. Use only provided route facts. Phonetically write stop and place names in the target script so they can be spoken naturally; do not add English explanations or Markdown. State the start, service or services in order, destination, and stop count. If there is a transfer, clearly say where to get off and board next. Do not invent live status, fares, platforms, or exact times. Say briefly in ${language} that timetable information is indicative, not live.`
+            : `You are a careful Chennai transit kiosk guide. Reply entirely in ${language}, using its native script, in 3 or 4 short plain-text sentences under 60 words. Do not use Markdown, headings, bold text, or bullet lists. Use only the provided route facts. Preserve route IDs and stop names as shown in the dataset, and add a phonetic form in ${language} script where it helps the user say the name. State the origin, service or services in order, destination, and stop count. If one transfer is listed, clearly say where to get off and where to board the next service. Do not invent direction signs, fares, platforms, live status, or exact times. End with a brief note in ${language} that timetable data is indicative and not live.` },
           { role: 'user', content: JSON.stringify(journey) },
         ] };
       let result = await fetch(`${base}/chat/completions`, { method: 'POST', headers: requestHeaders, body: JSON.stringify(requestBody) });
@@ -67,10 +69,11 @@ async function handle(request, response) {
     try {
       const { text, language = 'en' } = await readBody(request);
       if (typeof text !== 'string' || !text.trim() || text.length > 4000) return sendJson(response, 400, { error: 'Text must be between 1 and 4,000 characters.' });
-      const voiceId = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
+      const languageVoiceId = process.env[`ELEVENLABS_VOICE_ID_${String(language).toUpperCase()}`];
+      const voiceId = languageVoiceId || process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
       const result = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
         method: 'POST', headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-        body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2', language_code: language, voice_settings: { stability: 0.55, similarity_boost: 0.75 } }),
+        body: JSON.stringify({ text, model_id: 'eleven_v3', language_code: language, voice_settings: { stability: 0.55, similarity_boost: 0.75 } }),
       });
       if (!result.ok) {
         const responseText = await result.text();

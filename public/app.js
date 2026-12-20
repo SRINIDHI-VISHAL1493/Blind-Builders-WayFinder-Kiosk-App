@@ -1,9 +1,49 @@
 const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null, selectedModes: new Set(['bus', 'metro', 'train']) };
-const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
-const languageCodes = { en: 'en', hi: 'hi', ta: 'ta' };
+const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam' };
+const languageCodes = { en: 'en', hi: 'hi', ta: 'ta', te: 'te', kn: 'kn', ml: 'ml' };
+const languageTags = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN' };
+try {
+  const savedLanguage = window.localStorage?.getItem('wayfinder-language');
+  if (languageNames[savedLanguage]) state.lang = savedLanguage;
+} catch { /* Language choice is optional if browser storage is blocked. */ }
+const uiText = {
+  en: { languageLabel:'LANGUAGE',eyebrow:'YOUR CITY, MADE SIMPLE',headline:'Find your way around Chennai.',introCopy:'A friendly guide to buses, metro and suburban trains. Tell us where you’re going. We’ll help you get there.',plannerLabel:'JOURNEY PLANNER',plannerTitle:'Where would you like to go?',stepPlan:'STEP 01 · PLAN',startingFrom:'STARTING FROM',goingTo:'GOING TO',fromPlaceholder:'Choose a stop or station',toPlaceholder:'Where do you want to go?',findWay:'Find my way',showModes:'SHOW MODES',bus:'Bus',metro:'Metro',train:'Train',popular:'POPULAR',airport:'Airport',marina:'Marina Beach',central:'Central',whyTitle:'Made for the first day in town.',whyCopy:'Clear steps, familiar landmarks and help in your language.',footerNote:'Routes based on supplied Chennai transit data · Timetables may be indicative',yourJourney:'YOUR JOURNEY',options:'options from dataset',option:'option from dataset',direct:'Direct route',oneTransfer:'One transfer',stopsTotal:'{count} stops in total',timesNote:'Times are indicative, not live.',departures:'Departures recorded: {first}–{last} · {count} trips',scheduledTrips:'{count} scheduled trips in dataset',calendar:'Calendar: {days}{range}',daily:'daily in feed',fare:'Dataset fare {price}',official:'Official {name} website ↗',board:'Board here',along:'Along the way',getOff:'Get off here',transferAt:'↳ Walk/transfer at {from}{to}',transferCompatible:'Compatible scheduled trip found; allow at least {minutes} min',scheduledWait:' ({minutes} min scheduled wait in a matching service)',historicalStation:'Historical Metro station boardings ({days} observed days): {values}.',historicalHourly:'Historical Metro-wide hourly sample ({days} complete days) shows busier periods around {periods}; this is not a live crowd forecast.',weekday:'weekday',weekend:'weekend',aiGuide:'✦ AI route guide',preparing:'Preparing your guide…',spoken:'◖ Play spoken directions',makingAudio:'Making audio…',pause:'⏸ Pause',resume:'▶ Resume',quickSummary:'Quick route summary',aiBusy:'The AI guide is unavailable. This summary uses the transit data.',playing:'Playing spoken directions.',deviceVoice:'Using your device’s voice. Written directions remain on screen.',audioUnavailable:'Audio is unavailable. Follow the written directions shown on screen.',noRouteTitle:'No route found',noRoute:'The supplied dataset has no direct or one-transfer journey from {from} to {to}. Try a nearby stop or station.',filteredTitle:'No route with these modes',filtered:'The dataset has no direct or one-transfer journey using only the selected modes. Turn on another mode to see more options.',chooseStop:'Choose a row from each suggestion list. Try “Airport” and select “Chennai Airport Metro”. Navalur has multiple bus stops, so select the one you want.',differentStops:'Choose two different stops for your journey.',noSuggestions:'No matching stops found',dataMissing:'The route index is missing. Run npm run build:data to prepare the supplied Chennai transit dataset.',dailyDays:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] },
+  hi: { languageLabel:'भाषा',eyebrow:'आपका शहर, आसान तरीके से',headline:'चेन्नई में अपनी राह खोजें।',introCopy:'बस, मेट्रो और उपनगरीय रेल के लिए सरल मार्गदर्शक। बताइए कहाँ जाना है, हम रास्ता दिखाएँगे।',plannerLabel:'यात्रा की योजना',plannerTitle:'आप कहाँ जाना चाहते हैं?',stepPlan:'चरण 01 · योजना',startingFrom:'कहाँ से',goingTo:'कहाँ जाना है',fromPlaceholder:'स्टॉप या स्टेशन चुनें',toPlaceholder:'आप कहाँ जाना चाहते हैं?',findWay:'रास्ता दिखाएँ',showModes:'यात्रा के साधन',bus:'बस',metro:'मेट्रो',train:'ट्रेन',popular:'लोकप्रिय',airport:'हवाई अड्डा',marina:'मरीना बीच',central:'सेंट्रल',whyTitle:'शहर में आपके पहले दिन के लिए।',whyCopy:'आसान चरण, परिचित स्थल और आपकी भाषा में मदद।',footerNote:'दिए गए चेन्नई ट्रांज़िट डेटा पर आधारित · समय-सारणी अनुमानित हो सकती है',yourJourney:'आपकी यात्रा',options:'डेटासेट से विकल्प',option:'डेटासेट से विकल्प',direct:'सीधा मार्ग',oneTransfer:'एक बार बदलें',stopsTotal:'कुल {count} स्टॉप',timesNote:'समय अनुमानित हैं, लाइव नहीं।',departures:'दर्ज प्रस्थान: {first}–{last} · {count} यात्राएँ',scheduledTrips:'डेटासेट में {count} निर्धारित यात्राएँ',calendar:'सेवा दिन: {days}{range}',daily:'डेटासेट में रोज़',fare:'डेटासेट का किराया {price}',official:'आधिकारिक {name} वेबसाइट ↗',board:'यहाँ चढ़ें',along:'रास्ते में',getOff:'यहाँ उतरें',transferAt:'↳ यहाँ बदलें: {from}{to}',transferCompatible:'समय-सारणी में मेल मिला; बदलाव के लिए कम से कम {minutes} मिनट रखें',scheduledWait:' (मेल खाती सेवा में निर्धारित प्रतीक्षा {minutes} मिनट)',historicalStation:'ऐतिहासिक मेट्रो स्टेशन बोर्डिंग ({days} दिन): {values}।',historicalHourly:'ऐतिहासिक मेट्रो-व्यापी घंटे के नमूने ({days} पूरे दिन) में व्यस्त समय {periods} के आसपास दिखा; यह लाइव भीड़ अनुमान नहीं है।',weekday:'कार्यदिवस',weekend:'सप्ताहांत',aiGuide:'✦ AI यात्रा मार्गदर्शक',preparing:'मार्गदर्शक तैयार हो रहा है…',spoken:'◖ बोलकर दिशा सुनें',makingAudio:'आवाज़ तैयार हो रही है…',pause:'⏸ रोकें',resume:'▶ फिर शुरू करें',quickSummary:'यात्रा का संक्षिप्त सार',aiBusy:'AI मार्गदर्शक उपलब्ध नहीं है। यह सार ट्रांज़िट डेटा से है।',playing:'बोली गई दिशा चल रही है।',deviceVoice:'आपके डिवाइस की आवाज़ चल रही है। लिखित दिशा स्क्रीन पर है।',audioUnavailable:'ऑडियो उपलब्ध नहीं है। स्क्रीन पर लिखे निर्देश देखें।',noRouteTitle:'मार्ग नहीं मिला',noRoute:'दिए गए डेटासेट में {from} से {to} तक सीधा या एक बदलाव वाला मार्ग नहीं है। पास का स्टॉप या स्टेशन चुनें।',filteredTitle:'इन साधनों से मार्ग नहीं मिला',filtered:'चुने गए साधनों से सीधा या एक बदलाव वाला मार्ग नहीं मिला। अधिक विकल्पों के लिए कोई और साधन चालू करें।',chooseStop:'हर सुझाव सूची से एक स्टॉप चुनें। “Airport” खोजकर “Chennai Airport Metro” चुनें।',differentStops:'यात्रा के लिए दो अलग स्टॉप चुनें।',noSuggestions:'कोई मिलता-जुलता स्टॉप नहीं मिला',dataMissing:'ट्रांज़िट डेटा लोड नहीं हुआ।',dailyDays:['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'] },
+  ta: { languageLabel:'மொழி',eyebrow:'உங்கள் நகரம், எளிமையாக',headline:'சென்னையில் உங்கள் வழியைக் கண்டறியுங்கள்.',introCopy:'பேருந்து, மெட்ரோ, புறநகர் ரயில்களுக்கான எளிய வழிகாட்டி. செல்லும் இடத்தைச் சொல்லுங்கள்; வழி காட்டுகிறோம்.',plannerLabel:'பயணத் திட்டம்',plannerTitle:'எங்கு செல்ல விரும்புகிறீர்கள்?',stepPlan:'படி 01 · திட்டமிடு',startingFrom:'எங்கிருந்து',goingTo:'செல்ல வேண்டிய இடம்',fromPlaceholder:'நிலையம் அல்லது நிறுத்தத்தைத் தேர்ந்தெடுக்கவும்',toPlaceholder:'எங்கு செல்ல விரும்புகிறீர்கள்?',findWay:'வழி காட்டு',showModes:'பயண வகைகள்',bus:'பேருந்து',metro:'மெட்ரோ',train:'ரயில்',popular:'பிரபலமானவை',airport:'விமான நிலையம்',marina:'மெரினா கடற்கரை',central:'சென்ட்ரல்',whyTitle:'நகரில் உங்கள் முதல் நாளுக்காக.',whyCopy:'தெளிவான படிகள், அறிமுகமான இடங்கள், உங்கள் மொழியில் உதவி.',footerNote:'வழங்கப்பட்ட சென்னை போக்குவரத்துத் தரவை அடிப்படையாகக் கொண்டது · நேரங்கள் தோராயமானவை',yourJourney:'உங்கள் பயணம்',options:'தரவிலிருந்து வழிகள்',option:'தரவிலிருந்து வழி',direct:'நேரடி வழி',oneTransfer:'ஒரு முறை மாறவும்',stopsTotal:'மொத்தம் {count} நிறுத்தங்கள்',timesNote:'நேரங்கள் தோராயமானவை; நேரலை அல்ல.',departures:'பதிவான புறப்பாடுகள்: {first}–{last} · {count} பயணங்கள்',scheduledTrips:'தரவிலுள்ள {count} திட்டமிட்ட பயணங்கள்',calendar:'சேவை நாட்கள்: {days}{range}',daily:'தினமும் (தரவில்)',fare:'தரவு கட்டணம் {price}',official:'அதிகாரப்பூர்வ {name} இணையதளம் ↗',board:'இங்கே ஏறவும்',along:'வழியில்',getOff:'இங்கே இறங்கவும்',transferAt:'↳ இங்கே மாறவும்: {from}{to}',transferCompatible:'பொருந்தும் திட்டமிட்ட இணைப்பு உள்ளது; குறைந்தது {minutes} நிமிடம் ஒதுக்கவும்',scheduledWait:' (பொருந்தும் சேவையில் திட்டமிட்ட காத்திருப்பு {minutes} நிமிடம்)',historicalStation:'வரலாற்று மெட்ரோ நிலையப் பயணிகள் ({days} நாட்கள்): {values}.',historicalHourly:'வரலாற்று மெட்ரோ மணி நேரத் தரவில் ({days} முழு நாட்கள்) {periods} நேரத்தில் கூட்டம் அதிகமாக இருந்தது; இது நேரலை கணிப்பு அல்ல.',weekday:'வாரநாள்',weekend:'வார இறுதி',aiGuide:'✦ AI பயண வழிகாட்டி',preparing:'வழிகாட்டி தயாராகிறது…',spoken:'◖ வழியை ஒலியில் கேளுங்கள்',makingAudio:'ஒலி தயாராகிறது…',pause:'⏸ இடைநிறுத்து',resume:'▶ தொடரவும்',quickSummary:'பயணச் சுருக்கம்',aiBusy:'AI வழிகாட்டி கிடைக்கவில்லை. இந்தச் சுருக்கம் போக்குவரத்துத் தரவைப் பயன்படுத்துகிறது.',playing:'பயண வழிகாட்டி ஒலிக்கிறது.',deviceVoice:'சாதனத்தின் குரல் பயன்படுத்தப்படுகிறது. எழுத்து வழிகாட்டி திரையில் உள்ளது.',audioUnavailable:'ஒலி கிடைக்கவில்லை. திரையில் உள்ள எழுத்து வழிகாட்டியைப் பின்பற்றவும்.',noRouteTitle:'வழி கிடைக்கவில்லை',noRoute:'வழங்கப்பட்ட தரவில் {from} முதல் {to} வரை நேரடி அல்லது ஒரு முறை மாறும் வழி இல்லை. அருகிலுள்ள நிறுத்தத்தைத் தேர்ந்தெடுக்கவும்.',filteredTitle:'இந்தப் போக்குவரத்து வகையில் வழி இல்லை',filtered:'தேர்ந்தெடுத்த வகைகளில் வழி இல்லை. மேலும் விருப்பங்களுக்கு வேறு வகையைத் தேர்ந்தெடுக்கவும்.',chooseStop:'பரிந்துரைகளிலிருந்து தொடக்க மற்றும் சேருமிட நிறுத்தங்களைத் தேர்ந்தெடுக்கவும்.',differentStops:'பயணத்திற்கு இரண்டு வேறு நிறுத்தங்களைத் தேர்ந்தெடுக்கவும்.',noSuggestions:'பொருந்தும் நிறுத்தம் இல்லை',dataMissing:'போக்குவரத்துத் தரவை ஏற்ற முடியவில்லை.',dailyDays:['ஞாயிறு','திங்கள்','செவ்வாய்','புதன்','வியாழன்','வெள்ளி','சனி'] },
+  te: { languageLabel:'భాష',eyebrow:'మీ నగరం, సులభంగా',headline:'చెన్నైలో మీ దారిని కనుగొనండి.',introCopy:'బస్సులు, మెట్రో, సబర్బన్ రైళ్లకు సులభమైన మార్గదర్శి. ఎక్కడికి వెళ్లాలో చెప్పండి; దారి చూపిస్తాం.',plannerLabel:'ప్రయాణ ప్రణాళిక',plannerTitle:'మీరు ఎక్కడికి వెళ్లాలనుకుంటున్నారు?',stepPlan:'దశ 01 · ప్రణాళిక',startingFrom:'ఎక్కడి నుంచి',goingTo:'వెళ్లాల్సిన చోటు',fromPlaceholder:'స్టాప్ లేదా స్టేషన్ ఎంచుకోండి',toPlaceholder:'ఎక్కడికి వెళ్లాలనుకుంటున్నారు?',findWay:'దారి చూపించు',showModes:'ప్రయాణ రకాలు',bus:'బస్సు',metro:'మెట్రో',train:'రైలు',popular:'ప్రసిద్ధమైనవి',airport:'విమానాశ్రయం',marina:'మెరీనా బీచ్',central:'సెంట్రల్',whyTitle:'నగరంలో మీ మొదటి రోజు కోసం.',whyCopy:'స్పష్టమైన దశలు, తెలిసిన ప్రదేశాలు, మీ భాషలో సహాయం.',footerNote:'అందించిన చెన్నై రవాణా డేటా ఆధారంగా · సమయాలు అంచనా మాత్రమే',yourJourney:'మీ ప్రయాణం',options:'డేటాలోని మార్గాలు',option:'డేటాలోని మార్గం',direct:'నేరుగా వెళ్లే మార్గం',oneTransfer:'ఒకసారి మారండి',stopsTotal:'మొత్తం {count} స్టాప్‌లు',timesNote:'సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.',departures:'నమోదైన బయలుదేరే సమయాలు: {first}–{last} · {count} ప్రయాణాలు',scheduledTrips:'డేటాలో {count} షెడ్యూల్ ప్రయాణాలు',calendar:'సేవా రోజులు: {days}{range}',daily:'ప్రతిరోజూ (డేటాలో)',fare:'డేటా ఛార్జీ {price}',official:'అధికారిక {name} వెబ్‌సైట్ ↗',board:'ఇక్కడ ఎక్కండి',along:'మార్గమధ్యంలో',getOff:'ఇక్కడ దిగండి',transferAt:'↳ ఇక్కడ మారండి: {from}{to}',transferCompatible:'సరిపడే షెడ్యూల్ కనెక్షన్ ఉంది; కనీసం {minutes} నిమిషాలు కేటాయించండి',scheduledWait:' (సరిపడే సేవలో షెడ్యూల్ వేచి ఉండే సమయం {minutes} నిమిషాలు)',historicalStation:'చారిత్రక మెట్రో స్టేషన్ ప్రయాణికులు ({days} రోజులు): {values}.',historicalHourly:'చారిత్రక మెట్రో గంటల నమూనా ({days} పూర్తి రోజులు)లో {periods} సమయంలో రద్దీ ఎక్కువ; ఇది ప్రత్యక్ష అంచనా కాదు.',weekday:'వారపు రోజు',weekend:'వారాంతం',aiGuide:'✦ AI ప్రయాణ మార్గదర్శి',preparing:'మార్గదర్శి సిద్ధమవుతోంది…',spoken:'◖ మాట్లాడే దారిని వినండి',makingAudio:'ఆడియో సిద్ధమవుతోంది…',pause:'⏸ ఆపు',resume:'▶ కొనసాగించు',quickSummary:'ప్రయాణ సారాంశం',aiBusy:'AI మార్గదర్శి అందుబాటులో లేదు. ఈ సారాంశం రవాణా డేటా ఆధారంగా ఉంది.',playing:'మాట్లాడే దిశలు ప్లే అవుతున్నాయి.',deviceVoice:'మీ పరికర వాయిస్ ఉపయోగిస్తున్నాం. రాత సూచనలు తెరపై ఉన్నాయి.',audioUnavailable:'ఆడియో అందుబాటులో లేదు. తెరపై ఉన్న సూచనలు అనుసరించండి.',noRouteTitle:'మార్గం దొరకలేదు',noRoute:'అందించిన డేటాలో {from} నుంచి {to} వరకు నేరుగా లేదా ఒక్కసారి మారే మార్గం లేదు. దగ్గరలోని స్టాప్ ఎంచుకోండి.',filteredTitle:'ఈ ప్రయాణ రకాలతో మార్గం లేదు',filtered:'ఎంచుకున్న రకాలతో మార్గం లేదు. మరిన్ని ఎంపికల కోసం ఇంకో రకాన్ని ఆన్ చేయండి.',chooseStop:'సూచనల జాబితా నుంచి ప్రారంభ, గమ్య స్టాప్‌లను ఎంచుకోండి.',differentStops:'ప్రయాణానికి రెండు వేర్వేరు స్టాప్‌లను ఎంచుకోండి.',noSuggestions:'సరిపోయే స్టాప్‌లు లేవు',dataMissing:'రవాణా డేటా లోడ్ కాలేదు.',dailyDays:['ఆదివారం','సోమవారం','మంగళవారం','బుధవారం','గురువారం','శుక్రవారం','శనివారం'] },
+  kn: { languageLabel:'ಭಾಷೆ',eyebrow:'ನಿಮ್ಮ ನಗರ, ಸುಲಭವಾಗಿ',headline:'ಚೆನ್ನೈನಲ್ಲಿ ನಿಮ್ಮ ದಾರಿ ಕಂಡುಕೊಳ್ಳಿ.',introCopy:'ಬಸ್, ಮೆಟ್ರೋ ಮತ್ತು ಉಪನಗರ ರೈಲುಗಳಿಗೆ ಸರಳ ಮಾರ್ಗದರ್ಶಿ. ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕೆಂದು ಹೇಳಿ; ದಾರಿ ತೋರಿಸುತ್ತೇವೆ.',plannerLabel:'ಪ್ರಯಾಣ ಯೋಜನೆ',plannerTitle:'ನೀವು ಎಲ್ಲಿಗೆ ಹೋಗಲು ಬಯಸುತ್ತೀರಿ?',stepPlan:'ಹಂತ 01 · ಯೋಜನೆ',startingFrom:'ಎಲ್ಲಿಂದ',goingTo:'ಹೋಗುವ ಸ್ಥಳ',fromPlaceholder:'ನಿಲ್ದಾಣ ಅಥವಾ ಬಸ್ ನಿಲುಗಡೆ ಆಯ್ಕೆಮಾಡಿ',toPlaceholder:'ಎಲ್ಲಿಗೆ ಹೋಗಲು ಬಯಸುತ್ತೀರಿ?',findWay:'ದಾರಿ ತೋರಿಸಿ',showModes:'ಪ್ರಯಾಣ ವಿಧಗಳು',bus:'ಬಸ್',metro:'ಮೆಟ್ರೋ',train:'ರೈಲು',popular:'ಜನಪ್ರಿಯ',airport:'ವಿಮಾನ ನಿಲ್ದಾಣ',marina:'ಮರೀನಾ ಬೀಚ್',central:'ಸೆಂಟ್ರಲ್',whyTitle:'ನಗರದಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ದಿನಕ್ಕಾಗಿ.',whyCopy:'ಸ್ಪಷ್ಟ ಹಂತಗಳು, ಪರಿಚಿತ ಸ್ಥಳಗಳು ಮತ್ತು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸಹಾಯ.',footerNote:'ಒದಗಿಸಿದ ಚೆನ್ನೈ ಸಾರಿಗೆ ಡೇಟಾ ಆಧಾರಿತ · ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ',yourJourney:'ನಿಮ್ಮ ಪ್ರಯಾಣ',options:'ಡೇಟಾದ ಆಯ್ಕೆಗಳು',option:'ಡೇಟಾದ ಆಯ್ಕೆ',direct:'ನೇರ ಮಾರ್ಗ',oneTransfer:'ಒಮ್ಮೆ ಬದಲಿಸಿ',stopsTotal:'ಒಟ್ಟು {count} ನಿಲುಗಡೆಗಳು',timesNote:'ಸಮಯಗಳು ಅಂದಾಜು; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.',departures:'ದಾಖಲಾದ ನಿರ್ಗಮನಗಳು: {first}–{last} · {count} ಪ್ರಯಾಣಗಳು',scheduledTrips:'ಡೇಟಾದಲ್ಲಿ {count} ವೇಳಾಪಟ್ಟಿ ಪ್ರಯಾಣಗಳು',calendar:'ಸೇವಾ ದಿನಗಳು: {days}{range}',daily:'ಪ್ರತಿದಿನ (ಡೇಟಾದಲ್ಲಿ)',fare:'ಡೇಟಾ ದರ {price}',official:'ಅಧಿಕೃತ {name} ವೆಬ್‌ಸೈಟ್ ↗',board:'ಇಲ್ಲಿ ಹತ್ತಿ',along:'ದಾರಿಯಲ್ಲಿ',getOff:'ಇಲ್ಲಿ ಇಳಿಯಿರಿ',transferAt:'↳ ಇಲ್ಲಿ ಬದಲಿಸಿ: {from}{to}',transferCompatible:'ಹೊಂದುವ ವೇಳಾಪಟ್ಟಿ ಸಂಪರ್ಕ ಇದೆ; ಕನಿಷ್ಠ {minutes} ನಿಮಿಷ ಬಿಡಿ',scheduledWait:' (ಹೊಂದುವ ಸೇವೆಯಲ್ಲಿ ವೇಳಾಪಟ್ಟಿ ಕಾಯುವಿಕೆ {minutes} ನಿಮಿಷ)',historicalStation:'ಐತಿಹಾಸಿಕ ಮೆಟ್ರೋ ನಿಲ್ದಾಣ ಪ್ರಯಾಣಿಕರು ({days} ದಿನಗಳು): {values}.',historicalHourly:'ಐತಿಹಾಸಿಕ ಮೆಟ್ರೋ ಗಂಟೆಯ ಮಾದರಿಯಲ್ಲಿ ({days} ಪೂರ್ಣ ದಿನಗಳು) {periods} ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಜನಸಂದಣಿ; ಇದು ನೇರ ಅಂದಾಜಲ್ಲ.',weekday:'ವಾರದ ದಿನ',weekend:'ವಾರಾಂತ್ಯ',aiGuide:'✦ AI ಪ್ರಯಾಣ ಮಾರ್ಗದರ್ಶಿ',preparing:'ಮಾರ್ಗದರ್ಶಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',spoken:'◖ ಮಾತಿನ ದಾರಿಯನ್ನು ಕೇಳಿ',makingAudio:'ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',pause:'⏸ ವಿರಾಮ',resume:'▶ ಮುಂದುವರಿಸಿ',quickSummary:'ಪ್ರಯಾಣದ ಸಾರಾಂಶ',aiBusy:'AI ಮಾರ್ಗದರ್ಶಿ ಲಭ್ಯವಿಲ್ಲ. ಈ ಸಾರಾಂಶ ಸಾರಿಗೆ ಡೇಟಾದಿಂದ ಬಂದಿದೆ.',playing:'ಮಾತಿನ ದಿಕ್ಕುಗಳು ಕೇಳಿಸುತ್ತಿವೆ.',deviceVoice:'ನಿಮ್ಮ ಸಾಧನದ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ. ಲಿಖಿತ ಸೂಚನೆಗಳು ಪರದೆಯಲ್ಲಿವೆ.',audioUnavailable:'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಪರದೆಯಲ್ಲಿನ ಸೂಚನೆಗಳನ್ನು ಅನುಸರಿಸಿ.',noRouteTitle:'ಮಾರ್ಗ ಕಂಡುಬಂದಿಲ್ಲ',noRoute:'ಒದಗಿಸಿದ ಡೇಟಾದಲ್ಲಿ {from} ಇಂದ {to} ವರೆಗೆ ನೇರ ಅಥವಾ ಒಂದು ಬದಲಾವಣೆಯ ಮಾರ್ಗವಿಲ್ಲ. ಹತ್ತಿರದ ನಿಲ್ದಾಣ ಆಯ್ಕೆಮಾಡಿ.',filteredTitle:'ಈ ಪ್ರಯಾಣ ವಿಧಗಳಲ್ಲಿ ಮಾರ್ಗವಿಲ್ಲ',filtered:'ಆಯ್ದ ವಿಧಗಳಲ್ಲಿ ಮಾರ್ಗವಿಲ್ಲ. ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳಿಗೆ ಮತ್ತೊಂದು ವಿಧವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ.',chooseStop:'ಸಲಹೆ ಪಟ್ಟಿಯಿಂದ ಆರಂಭ ಮತ್ತು ಗಮ್ಯ ನಿಲ್ದಾಣಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.',differentStops:'ಪ್ರಯಾಣಕ್ಕೆ ಎರಡು ಬೇರೆ ನಿಲ್ದಾಣಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.',noSuggestions:'ಹೊಂದುವ ನಿಲ್ದಾಣ ಸಿಗಲಿಲ್ಲ',dataMissing:'ಸಾರಿಗೆ ಡೇಟಾ ಲೋಡ್ ಆಗಲಿಲ್ಲ.',dailyDays:['ಭಾನುವಾರ','ಸೋಮವಾರ','ಮಂಗಳವಾರ','ಬುಧವಾರ','ಗುರುವಾರ','ಶುಕ್ರವಾರ','ಶನಿವಾರ'] },
+  ml: { languageLabel:'ഭാഷ',eyebrow:'നിങ്ങളുടെ നഗരം, എളുപ്പത്തിൽ',headline:'ചെന്നൈയിൽ വഴി കണ്ടെത്തൂ.',introCopy:'ബസ്, മെട്രോ, സബർബൻ ട്രെയിൻ യാത്രകൾക്കുള്ള ലളിതമായ വഴികാട്ടി. എവിടേക്കെന്ന് പറയൂ; വഴി കാണിച്ചുതരാം.',plannerLabel:'യാത്രാ പദ്ധതി',plannerTitle:'എവിടേക്കാണ് പോകേണ്ടത്?',stepPlan:'ഘട്ടം 01 · പദ്ധതി',startingFrom:'എവിടെ നിന്ന്',goingTo:'എവിടേക്ക്',fromPlaceholder:'സ്റ്റോപ്പോ സ്റ്റേഷനോ തിരഞ്ഞെടുക്കൂ',toPlaceholder:'എവിടേക്കാണ് പോകേണ്ടത്?',findWay:'വഴി കാണിക്കൂ',showModes:'യാത്രാ മാർഗങ്ങൾ',bus:'ബസ്',metro:'മെട്രോ',train:'ട്രെയിൻ',popular:'പ്രശസ്ത ഇടങ്ങൾ',airport:'വിമാനത്താവളം',marina:'മറീന ബീച്ച്',central:'സെൻട്രൽ',whyTitle:'നഗരത്തിലെ ആദ്യ ദിവസത്തിനായി.',whyCopy:'വ്യക്തമായ ഘട്ടങ്ങൾ, പരിചിത ഇടങ്ങൾ, നിങ്ങളുടെ ഭാഷയിലെ സഹായം.',footerNote:'നൽകിയ ചെന്നൈ ഗതാഗത ഡാറ്റയെ അടിസ്ഥാനമാക്കി · സമയങ്ങൾ ഏകദേശമാണ്',yourJourney:'നിങ്ങളുടെ യാത്ര',options:'ഡാറ്റയിലെ വഴികൾ',option:'ഡാറ്റയിലെ വഴി',direct:'നേരിട്ടുള്ള വഴി',oneTransfer:'ഒരിക്കൽ മാറുക',stopsTotal:'ആകെ {count} സ്റ്റോപ്പുകൾ',timesNote:'സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.',departures:'രേഖപ്പെടുത്തിയ പുറപ്പെടലുകൾ: {first}–{last} · {count} യാത്രകൾ',scheduledTrips:'ഡാറ്റയിൽ {count} ഷെഡ്യൂൾ യാത്രകൾ',calendar:'സേവന ദിവസങ്ങൾ: {days}{range}',daily:'എല്ലാ ദിവസവും (ഡാറ്റയിൽ)',fare:'ഡാറ്റയിലെ നിരക്ക് {price}',official:'ഔദ്യോഗിക {name} വെബ്സൈറ്റ് ↗',board:'ഇവിടെ കയറുക',along:'വഴിയിൽ',getOff:'ഇവിടെ ഇറങ്ങുക',transferAt:'↳ ഇവിടെ മാറുക: {from}{to}',transferCompatible:'ചേരുന്ന ഷെഡ്യൂൾ യാത്ര കണ്ടെത്തി; കുറഞ്ഞത് {minutes} മിനിറ്റ് അനുവദിക്കുക',scheduledWait:' (ചേരുന്ന സർവീസിലെ ഷെഡ്യൂൾ കാത്തിരിപ്പ് {minutes} മിനിറ്റ്)',historicalStation:'ചരിത്രപരമായ മെട്രോ സ്റ്റേഷൻ യാത്രക്കാർ ({days} ദിവസങ്ങൾ): {values}.',historicalHourly:'ചരിത്രപരമായ മെട്രോ മണിക്കൂർ സാമ്പിളിൽ ({days} പൂർണ്ണ ദിവസങ്ങൾ) {periods} സമയത്ത് തിരക്ക് കൂടുതലായിരുന്നു; ഇത് തത്സമയ പ്രവചനമല്ല.',weekday:'പ്രവൃത്തി ദിവസം',weekend:'വാരാന്ത്യം',aiGuide:'✦ AI യാത്രാ വഴികാട്ടി',preparing:'വഴികാട്ടി തയ്യാറാക്കുന്നു…',spoken:'◖ യാത്രാവഴി കേൾക്കൂ',makingAudio:'ശബ്ദം തയ്യാറാക്കുന്നു…',pause:'⏸ നിർത്തുക',resume:'▶ തുടരുക',quickSummary:'യാത്രാ ചുരുക്കം',aiBusy:'AI വഴികാട്ടി ലഭ്യമല്ല. ഈ ചുരുക്കം ഗതാഗത ഡാറ്റയിൽ നിന്നാണ്.',playing:'സംസാരിച്ചുള്ള നിർദ്ദേശങ്ങൾ പ്ലേ ചെയ്യുന്നു.',deviceVoice:'നിങ്ങളുടെ ഉപകരണത്തിലെ ശബ്ദം ഉപയോഗിക്കുന്നു. എഴുത്തിലുള്ള നിർദ്ദേശങ്ങൾ സ്ക്രീനിലുണ്ട്.',audioUnavailable:'ഓഡിയോ ലഭ്യമല്ല. സ്ക്രീനിലെ നിർദ്ദേശങ്ങൾ പിന്തുടരുക.',noRouteTitle:'വഴി കണ്ടെത്താനായില്ല',noRoute:'നൽകിയ ഡാറ്റയിൽ {from} മുതൽ {to} വരെ നേരിട്ടോ ഒരിക്കൽ മാറിയോ പോകുന്ന വഴിയില്ല. അടുത്തുള്ള സ്റ്റോപ്പ് തിരഞ്ഞെടുക്കൂ.',filteredTitle:'ഈ യാത്രാ മാർഗങ്ങളിൽ വഴിയില്ല',filtered:'തിരഞ്ഞെടുത്ത മാർഗങ്ങളിൽ വഴിയില്ല. കൂടുതൽ വഴികൾ കാണാൻ മറ്റൊരു മാർഗം പ്രവർത്തനക്ഷമമാക്കൂ.',chooseStop:'നിർദ്ദേശങ്ങളിൽ നിന്ന് ആരംഭവും ലക്ഷ്യസ്ഥാനവും തിരഞ്ഞെടുക്കൂ.',differentStops:'യാത്രയ്ക്ക് രണ്ട് വ്യത്യസ്ത സ്റ്റോപ്പുകൾ തിരഞ്ഞെടുക്കൂ.',noSuggestions:'ചേരുന്ന സ്റ്റോപ്പ് കണ്ടെത്താനായില്ല',dataMissing:'ഗതാഗത ഡാറ്റ ലോഡ് ചെയ്യാനായില്ല.',dailyDays:['ഞായർ','തിങ്കൾ','ചൊവ്വ','ബുധൻ','വ്യാഴം','വെള്ളി','ശനി'] }
+};
+Object.assign(uiText.en,{dataReady:'Transit data ready'});
+Object.assign(uiText.hi,{dataReady:'यात्रा डेटा तैयार है'});
+Object.assign(uiText.ta,{dataReady:'பயணத் தரவு தயாராக உள்ளது'});
+Object.assign(uiText.te,{dataReady:'ప్రయాణ డేటా సిద్ధంగా ఉంది'});
+Object.assign(uiText.kn,{dataReady:'ಪ್ರಯಾಣ ಡೇಟಾ ಸಿದ್ಧವಾಗಿದೆ'});
+Object.assign(uiText.ml,{dataReady:'യാത്രാ ഡാറ്റ തയ്യാറാണ്'});
+Object.assign(uiText.en,{stops:'stops',busyPeriods:'07:00–09:00 and 16:00–18:00',directSpeech:'Start at {from}. Board {service} service {route}. Travel {count} stops and get off at {to}. Timetable information is indicative, not live.',transferSpeech:'Start at {from}. Board {firstService} service {firstRoute}. Ride {firstCount} stops and get off at {transferFrom}. Change service here. Board {secondService} service {secondRoute}. Ride {secondCount} stops to {to}. Timetable information is indicative, not live.'});
+Object.assign(uiText.hi,{stops:'स्टॉप',busyPeriods:'सुबह 07:00–09:00 और शाम 16:00–18:00',directSpeech:'{from} से शुरू करें। {service} सेवा {route} में चढ़ें। {count} स्टॉप तक जाएँ और {to} पर उतरें। समय-सारणी अनुमानित है, लाइव नहीं।',transferSpeech:'{from} से शुरू करें। {firstService} सेवा {firstRoute} में चढ़ें। {firstCount} स्टॉप बाद {transferFrom} पर उतरें। यहीं सेवा बदलें। {secondService} सेवा {secondRoute} में चढ़ें और {secondCount} स्टॉप बाद {to} पर उतरें। समय-सारणी अनुमानित है, लाइव नहीं।'});
+Object.assign(uiText.ta,{stops:'நிறுத்தங்கள்',busyPeriods:'காலை 07:00–09:00 மற்றும் மாலை 16:00–18:00',directSpeech:'{from} இல் தொடங்குங்கள். {service} சேவை {route} இல் ஏறுங்கள். {count} நிறுத்தங்கள் பயணித்து {to} இல் இறங்குங்கள். நேர அட்டவணை தோராயமானது; நேரலை அல்ல.',transferSpeech:'{from} இல் தொடங்குங்கள். {firstService} சேவை {firstRoute} இல் ஏறுங்கள். {firstCount} நிறுத்தங்கள் பயணித்து {transferFrom} இல் இறங்குங்கள். இங்கே சேவையை மாற்றுங்கள். {secondService} சேவை {secondRoute} இல் ஏறி {secondCount} நிறுத்தங்கள் பயணித்து {to} இல் இறங்குங்கள். நேர அட்டவணை தோராயமானது; நேரலை அல்ல.'});
+Object.assign(uiText.te,{stops:'స్టాప్‌లు',busyPeriods:'ఉదయం 07:00–09:00 మరియు సాయంత్రం 16:00–18:00',directSpeech:'{from} వద్ద ప్రారంభించండి. {service} సర్వీస్ {route} ఎక్కండి. {count} స్టాప్‌లు ప్రయాణించి {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.',transferSpeech:'{from} వద్ద ప్రారంభించండి. {firstService} సర్వీస్ {firstRoute} ఎక్కండి. {firstCount} స్టాప్‌ల తర్వాత {transferFrom} వద్ద దిగండి. ఇక్కడ సర్వీస్ మార్చండి. {secondService} సర్వీస్ {secondRoute} ఎక్కి {secondCount} స్టాప్‌ల తర్వాత {to} వద్ద దిగండి. సమయాలు అంచనా మాత్రమే; ప్రత్యక్షం కాదు.'});
+Object.assign(uiText.kn,{stops:'ನಿಲುಗಡೆಗಳು',busyPeriods:'ಬೆಳಿಗ್ಗೆ 07:00–09:00 ಮತ್ತು ಸಂಜೆ 16:00–18:00',directSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {service} ಸೇವೆ {route} ಹತ್ತಿ. {count} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.',transferSpeech:'{from} ಇಂದ ಪ್ರಾರಂಭಿಸಿ. {firstService} ಸೇವೆ {firstRoute} ಹತ್ತಿ. {firstCount} ನಿಲುಗಡೆಗಳ ನಂತರ {transferFrom} ಇಳಿಯಿರಿ. ಇಲ್ಲಿ ಸೇವೆ ಬದಲಿಸಿ. {secondService} ಸೇವೆ {secondRoute} ಹತ್ತಿ {secondCount} ನಿಲುಗಡೆಗಳ ನಂತರ {to} ಇಳಿಯಿರಿ. ಸಮಯಗಳು ಅಂದಾಜು ಮಾತ್ರ; ನೇರ ಮಾಹಿತಿ ಅಲ್ಲ.'});
+Object.assign(uiText.ml,{stops:'സ്റ്റോപ്പുകൾ',busyPeriods:'രാവിലെ 07:00–09:00, വൈകിട്ട് 16:00–18:00',directSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {service} സർവീസ് {route} ൽ കയറുക. {count} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.',transferSpeech:'{from} ൽ നിന്ന് തുടങ്ങുക. {firstService} സർവീസ് {firstRoute} ൽ കയറുക. {firstCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {transferFrom} ൽ ഇറങ്ങുക. ഇവിടെ സർവീസ് മാറുക. {secondService} സർവീസ് {secondRoute} ൽ കയറി {secondCount} സ്റ്റോപ്പുകൾ കഴിഞ്ഞ് {to} ൽ ഇറങ്ങുക. സമയങ്ങൾ ഏകദേശമാണ്; തത്സമയമല്ല.'});
+for (const [code, terms] of Object.entries({
+  en:{city:'Chennai',suburban:'suburban',swap:'Swap starting point and destination',filterAria:'Filter routes by transit mode'},
+  hi:{city:'चेन्नई',suburban:'उपनगरीय',swap:'शुरुआत और गंतव्य बदलें',filterAria:'यात्रा के साधन से मार्ग छाँटें'},
+  ta:{city:'சென்னை',suburban:'புறநகர்',swap:'தொடக்க இடத்தையும் சேருமிடத்தையும் மாற்றவும்',filterAria:'போக்குவரத்து வகையின்படி வழிகளைத் தேர்வு செய்யவும்'},
+  te:{city:'చెన్నై',suburban:'సబర్బన్',swap:'ప్రారంభ స్థలం మరియు గమ్యాన్ని మార్చండి',filterAria:'ప్రయాణ రకం ప్రకారం మార్గాలను వడపోసండి'},
+  kn:{city:'ಚೆನ್ನೈ',suburban:'ಉಪನಗರ',swap:'ಆರಂಭ ಮತ್ತು ಗಮ್ಯಸ್ಥಾನವನ್ನು ಬದಲಿಸಿ',filterAria:'ಪ್ರಯಾಣ ವಿಧದ ಪ್ರಕಾರ ಮಾರ್ಗಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ'},
+  ml:{city:'ചെന്നൈ',suburban:'സബർബൻ',swap:'ആരംഭവും ലക്ഷ്യസ്ഥാനവും മാറ്റുക',filterAria:'യാത്രാ മാർഗം അനുസരിച്ച് വഴികൾ തിരഞ്ഞെടുക്കുക'},
+})) Object.assign(uiText[code], terms);
+Object.assign(uiText.en,{audioUnavailable:'No matching voice is installed on this device. Install a voice for the selected language, or restore ElevenLabs access. Written directions are shown above.'});
+Object.assign(uiText.hi,{audioUnavailable:'इस डिवाइस में चुनी गई भाषा की आवाज़ नहीं है। उस भाषा की डिवाइस आवाज़ इंस्टॉल करें या ElevenLabs चालू करें। लिखित निर्देश ऊपर दिए हैं।'});
+Object.assign(uiText.ta,{audioUnavailable:'இந்தச் சாதனத்தில் தேர்ந்தெடுத்த மொழிக்கான குரல் இல்லை. அந்த மொழிக் குரலை நிறுவவும் அல்லது ElevenLabs சேவையை மீண்டும் இயக்கவும். எழுத்து வழிகாட்டி மேலே உள்ளது.'});
+Object.assign(uiText.te,{audioUnavailable:'ఈ పరికరంలో ఎంచుకున్న భాషకు సరిపోయే వాయిస్ లేదు. ఆ భాష వాయిస్‌ను ఇన్‌స్టాల్ చేయండి లేదా ElevenLabs‌ను మళ్లీ అందుబాటులోకి తీసుకురండి. రాత సూచనలు పైన ఉన్నాయి.'});
+Object.assign(uiText.kn,{audioUnavailable:'ಈ ಸಾಧನದಲ್ಲಿ ಆಯ್ದ ಭಾಷೆಯ ಧ್ವನಿ ಇಲ್ಲ. ಆ ಭಾಷೆಯ ಸಾಧನ ಧ್ವನಿಯನ್ನು ಸ್ಥಾಪಿಸಿ ಅಥವಾ ElevenLabs ಅನ್ನು ಮತ್ತೆ ಸಕ್ರಿಯಗೊಳಿಸಿ. ಲಿಖಿತ ಸೂಚನೆಗಳು ಮೇಲಿವೆ.'});
+Object.assign(uiText.ml,{audioUnavailable:'ഈ ഉപകരണത്തിൽ തിരഞ്ഞെടുത്ത ഭാഷയ്ക്കുള്ള ശബ്ദമില്ല. ആ ഭാഷയുടെ ഉപകരണ ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്യുക അല്ലെങ്കിൽ ElevenLabs വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുക. എഴുത്തിലുള്ള നിർദ്ദേശങ്ങൾ മുകളിലുണ്ട്.'});
 const fromInput = document.querySelector('#from-stop');
 const toInput = document.querySelector('#to-stop');
 const results = document.querySelector('#results');
+document.querySelector('#language-select').value = state.lang;
 
 async function boot() {
   const status = document.querySelector('#data-status');
@@ -24,12 +64,12 @@ async function boot() {
       state.data.stopIdsByStationId.get(stationId).push(stop.id);
     }
     state.data.tripCount = state.data.patterns.reduce((sum, pattern) => sum + pattern.trips.length, 0);
-    status.textContent = `${state.data.stops.length.toLocaleString()} stops · ${state.data.tripCount.toLocaleString()} trips indexed`;
+    status.textContent = tr('dataReady');
   } catch {
-    status.textContent = 'Dataset setup needed';
+    status.textContent = tr('dataMissing');
     status.style.color = '#b64f32';
     results.classList.remove('hidden');
-    results.innerHTML = '<div class="message">The route index is missing. Run <code>npm run build:data</code> to prepare the supplied Chennai transit dataset.</div>';
+    results.innerHTML = `<div class="message">${escapeHtml(tr('dataMissing'))}</div>`;
   }
 }
 
@@ -42,7 +82,7 @@ function attachAutocomplete(input, box, key) {
     input.closest('.place-field').classList.remove('selected');
     if (!state.data || input.value.trim().length < 2) { box.classList.remove('open'); return; }
     const matches = matchingStops(input.value).slice(0, 7);
-    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span>${escapeHtml(stop.name)}</span><small>${escapeHtml(stop.system)}</small></button>`).join('') || '<div class="suggestion">No matching stops found</div>';
+    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span>${escapeHtml(stop.name)}</span><small>${escapeHtml(serviceName({ system: stop.system }))}</small></button>`).join('') || `<div class="suggestion">${escapeHtml(tr('noSuggestions'))}</div>`;
     box.classList.add('open');
     box.querySelectorAll('[data-index]').forEach(button => button.addEventListener('click', () => {
       const stop = matches[Number(button.dataset.index)];
@@ -116,7 +156,32 @@ document.querySelectorAll('[data-mode]').forEach(button => button.addEventListen
   }
 }));
 
-document.querySelector('#language-select').addEventListener('change', event => { state.lang = event.currentTarget.value; });
+document.querySelector('#language-select').addEventListener('change', event => {
+  stopPlayback();
+  state.lang = event.currentTarget.value;
+  try { window.localStorage?.setItem('wayfinder-language', state.lang); } catch { /* Keep the session language even if persistence is blocked. */ }
+  applyLanguage();
+  if (state.journey) renderRoutes();
+});
+
+function tr(key, values = {}) {
+  let value = uiText[state.lang]?.[key] ?? uiText.en[key] ?? key;
+  if (typeof value !== 'string') return value;
+  for (const [name, replacement] of Object.entries(values)) value = value.replaceAll(`{${name}}`, String(replacement));
+  return value;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = languageTags[state.lang] || 'en-IN';
+  document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = tr(node.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = tr(node.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(node => { node.setAttribute('aria-label', tr(node.dataset.i18nAria)); });
+  if (state.data) state.data.metroHourlyHint = metroHourlyHint(state.data.tables.metro_ridership_hourly || []);
+  const status = document.querySelector('#data-status');
+  if (state.data) status.textContent = tr('dataReady');
+}
+
+applyLanguage();
 
 document.querySelector('#journey-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -124,12 +189,12 @@ document.querySelector('#journey-form').addEventListener('submit', event => {
   const from = state.selectedFrom;
   const to = state.selectedTo;
   if (!from || !to) {
-    showMessage('Choose a row from each open suggestion list. For the airport, try “Airport” and select “Chennai Airport Metro”. Navalur has multiple bus stops, so select the one you want.');
+    showMessage(tr('chooseStop'));
     if (!from) { fromInput.dispatchEvent(new Event('input')); fromInput.focus(); }
     if (!to) toInput.dispatchEvent(new Event('input'));
     return;
   }
-  if (from.id === to.id) return showMessage('Choose two different stops for your journey.');
+  if (from.id === to.id) return showMessage(tr('differentStops'));
   state.selectedFrom = from; state.selectedTo = to;
   const options = findRoutes(from.id, to.id);
   if (!options.length) return renderNoRoute(from, to);
@@ -224,7 +289,7 @@ function metroHourlyHint(rows) {
   if (!dates.size) return '';
   const periods = [...byPeriod].sort((a, b) => b[1] - a[1]).filter(([, value]) => value > 0);
   const labels = periods.map(([label]) => label).join(' and ');
-  return `Historical Metro-wide hourly sample (${dates.size} complete days) shows busier periods around ${labels}; this is not a live crowd forecast.`;
+  return tr('historicalHourly', { days: dates.size, periods: uiText[state.lang].busyPeriods || labels });
 }
 
 function scheduledTransferWait(firstPattern, firstIndex, secondPattern, secondIndex, minimumSeconds) {
@@ -340,19 +405,21 @@ function findRoutesExact(fromIds, toIds) {
 function renderRoutes() {
   results.classList.remove('hidden');
   const { from, to, options } = state.journey;
-  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">${escapeHtml(tr('yourJourney'))}</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} ${escapeHtml(options.length === 1 ? tr('option') : tr('options'))}</span></div>` + options.map((option, index) => {
     const legsHtml = option.legs.map((leg, legIndex) => {
       const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
       const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
-      const timeSpan = departureTimes.length ? `Departures recorded: ${displayTime(departureTimes[0])}–${displayTime(departureTimes[departureTimes.length - 1])} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
+      const timeSpan = departureTimes.length ? tr('departures', { first: displayTime(departureTimes[0]), last: displayTime(departureTimes.at(-1)), count: departureTimes.length.toLocaleString() }) : tr('scheduledTrips', { count: leg.pattern.trips.length.toLocaleString() });
       const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id, leg.sequence[0].id, leg.sequence.at(-1).id)].filter(Boolean).join(' · ');
       const agency = agencyFor(leg.route.agency);
       const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidership([names[0], names.at(-1)]) : '';
       const transferMinutes = option.transfer ? Math.ceil(option.transfer.minimumSeconds / 60) : 0;
-      const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''} · compatible scheduled trip found; allow at least ${transferMinutes} min${option.transfer.waitSeconds > option.transfer.minimumSeconds ? ` (${Math.ceil(option.transfer.waitSeconds / 60)} min scheduled wait in a matching service)` : ''}</div>` : '';
-      return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">Official ${escapeHtml(agency.agency_name)} website ↗</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
+      const transferFrom = state.data.stopsById[option.transfer?.fromId]?.name || option.transfer?.fromId || '';
+      const transferTo = state.data.stopsById[option.transfer?.toId]?.name || option.transfer?.toId || '';
+      const transfer = legIndex ? `<div class="route-sub transfer-note">${escapeHtml(tr('transferAt', { from: transferFrom, to: transferTo !== transferFrom ? ` → ${transferTo}` : '' }))} · ${escapeHtml(tr('transferCompatible', { minutes: transferMinutes }))}${option.transfer.waitSeconds > option.transfer.minimumSeconds ? escapeHtml(tr('scheduledWait', { minutes: Math.ceil(option.transfer.waitSeconds / 60) })) : ''}</div>` : '';
+      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
     }).join('');
-    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</span><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">⏸ Pause</button></div><div class="result-message"></div></article>`;
+    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))} · ${escapeHtml(tr('stopsTotal', { count: option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0) }))}. ${escapeHtml(tr('timesNote'))}</span><span class="route-pill">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">${escapeHtml(tr('aiGuide'))}</button><button class="ai-button" data-action="speak">${escapeHtml(tr('spoken'))}</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">${escapeHtml(tr('pause'))}</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
@@ -362,17 +429,26 @@ function renderRoutes() {
 
 function displayTime(value) { return String(value).replace(/:(\d\d):00$/, ':$1'); }
 
+function serviceName(route) {
+  const mode = routeMode(route);
+  if (mode === 'bus') return `MTC ${tr('bus')}`;
+  if (mode === 'metro') return `${tr('city')} ${tr('metro')}`;
+  return `${tr('suburban')} ${tr('train')}`;
+}
+
 function serviceCalendarInfo(pattern) {
   const calendarRows = [...new Set(pattern.trips.map(trip => trip.serviceId))].map(id => state.data.calendarsById[id]).filter(Boolean);
   if (!calendarRows.length) return '';
-  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-  const active = days.filter(day => calendarRows.some(row => row[day] === '1'));
-  const label = active.length === 7 ? 'daily in feed' : active.join(', ');
+  const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const dayNames = uiText[state.lang].dailyDays;
+  const dayIndex = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+  const active = dayKeys.filter(day => calendarRows.some(row => row[day] === '1'));
+  const label = active.length === 7 ? tr('daily') : active.map(day => dayNames[dayIndex[day]]).join(', ');
   const starts = calendarRows.map(row => row.start_date).filter(Boolean).sort();
   const ends = calendarRows.map(row => row.end_date).filter(Boolean).sort();
   const pretty = value => value && value.length === 8 ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}` : value;
-  const range = starts.length && ends.length ? ` · ${pretty(starts[0])} to ${pretty(ends.at(-1))}` : '';
-  return `Calendar: ${label}${range}`;
+  const range = starts.length && ends.length ? ` · ${pretty(starts[0])}–${pretty(ends.at(-1))}` : '';
+  return tr('calendar', { days: label, range });
 }
 
 function fareFor(routeId, fromId, toId) {
@@ -387,7 +463,7 @@ function fareFor(routeId, fromId, toId) {
   const ids = new Set([...(routeRules.length ? routeRules : zoneRules)].map(row => row.fare_id));
   const fares = attributes.filter(row => ids.has(row.fare_id));
   const prices = [...new Set(fares.map(row => `${row.currency_type || ''} ${row.price}`.trim()))];
-  return prices.length ? `Dataset fare ${prices.map(price => price.replace(/^INR\s*/, '₹')).join('/')}` : '';
+  return prices.length ? tr('fare', { price: prices.map(price => price.replace(/^INR\s*/, '₹')).join('/') }) : '';
 }
 
 function stationRidership(name) {
@@ -400,7 +476,7 @@ function stationRidership(name) {
     return summary.find(row => [row.cmrl_name, row.canonical_station_name].some(alias => norm(alias) === query || norm(alias).includes(query) || query.includes(norm(alias))));
   }).filter((row, index, rows) => row && rows.indexOf(row) === index).slice(0, 2);
   const stationHint = records.length
-    ? `Historical Metro station boardings (${records[0].days_observed} observed days): ${records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} weekday / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} weekend average`).join('; ')}.`
+    ? tr('historicalStation', { days: records[0].days_observed, values: records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} ${tr('weekday')} / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} ${tr('weekend')}`).join('; ') })
     : '';
   return [stationHint, state.data.metroHourlyHint].filter(Boolean).join(' ');
 }
@@ -435,16 +511,15 @@ function routeText(index) {
   const option = selectedOption(index);
   if (option.legs.length === 1) {
     const leg = option.legs[0];
-    return `Start at ${state.journey.from.name}. Board ${leg.route.system} service ${leg.route.short || leg.route.name}. Stay on for ${leg.sequence.length - 1} stops and get off at ${state.journey.to.name}. Timetable information is indicative, not live.`;
+    return tr('directSpeech', { from: state.journey.from.name, service: serviceName(leg.route), route: leg.route.short || leg.route.name, count: leg.sequence.length - 1, to: state.journey.to.name });
   }
   const [first, second] = option.legs;
   const transferFrom = state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId;
-  const transferTo = state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId;
-  return `Start at ${state.journey.from.name}. Board ${first.route.system} service ${first.route.short || first.route.name}. Ride ${first.sequence.length - 1} stops and get off at ${transferFrom}. ${transferFrom === transferTo ? 'Change service here.' : `Walk to ${transferTo} and change service.`} Board ${second.route.system} service ${second.route.short || second.route.name}. Ride ${second.sequence.length - 1} stops to ${state.journey.to.name}. Timetable information is indicative, not live.`;
+  return tr('transferSpeech', { from: state.journey.from.name, firstService: serviceName(first.route), firstRoute: first.route.short || first.route.name, firstCount: first.sequence.length - 1, transferFrom, secondService: serviceName(second.route), secondRoute: second.route.short || second.route.name, secondCount: second.sequence.length - 1, to: state.journey.to.name });
 }
 
 async function explainRoute(index, button) {
-  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Preparing your guide…';
+  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = tr('preparing');
   const option = selectedOption(index);
   try {
       const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: routeFacts(option) }) });
@@ -452,62 +527,73 @@ async function explainRoute(index, button) {
     card.querySelector('.result-message').innerHTML = `<div class="message ai-response">${formatGuideText(data.text)}</div>`;
   } catch (error) {
     const fallback = routeText(index);
-    card.querySelector('.result-message').innerHTML = `<div class="message"><strong>Quick route summary</strong><br>${escapeHtml(fallback)}<br><small>The AI guide is busy. This summary uses the transit data.</small></div>`;
+    card.querySelector('.result-message').innerHTML = `<div class="message"><strong>${escapeHtml(tr('quickSummary'))}</strong><br>${escapeHtml(fallback)}<br><small>${escapeHtml(tr('aiBusy'))}</small></div>`;
   }
-  button.disabled = false; button.textContent = '✦ AI route guide';
+  button.disabled = false; button.textContent = tr('aiGuide');
 }
 
 async function speakRoute(index, button) {
-  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Making audio…';
+  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = tr('makingAudio');
   stopPlayback();
   try {
     let spokenText = routeText(index);
     if (state.lang !== 'en') {
-      const option = selectedOption(index);
-      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: routeFacts(option) }) });
-      const translatedData = await translated.json(); if (!translated.ok) throw new Error(translatedData.error);
-      spokenText = cleanGuideText(translatedData.text);
+      try {
+        const option = selectedOption(index);
+        const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], speech: true, journey: routeFacts(option) }) });
+        const translatedData = await translated.json(); if (!translated.ok) throw new Error(translatedData.error);
+        spokenText = cleanGuideText(translatedData.text);
+      } catch { /* A localized built-in route template remains available without the AI provider. */ }
     }
     const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: spokenText, language: languageCodes[state.lang] }) });
     if (!response.ok) {
       const data = await response.json();
-      if (!playDeviceVoice(spokenText, languageCodes[state.lang], card)) throw new Error(data.error || 'Voice generation failed.');
-      card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
+      if (!await playDeviceVoice(spokenText, languageCodes[state.lang], card)) throw new Error(data.error || 'Voice generation failed.');
+      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(tr('deviceVoice'))}</div>`;
     } else {
       const audio = new Audio(URL.createObjectURL(await response.blob()));
       state.playback = { type: 'audio', audio, card, paused: false };
       audio.onended = () => { URL.revokeObjectURL(audio.src); finishPlayback(); };
       audio.onerror = finishPlayback;
       await audio.play(); updatePlaybackButton();
-      card.querySelector('.result-message').innerHTML = '<div class="message">Playing spoken directions.</div>';
+      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(tr('playing'))}</div>`;
     }
   } catch (error) {
     const fallbackText = routeText(index);
-    if (state.lang === 'en' && playDeviceVoice(fallbackText, languageCodes[state.lang], card)) {
-      card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
+    if (await playDeviceVoice(fallbackText, languageCodes[state.lang], card)) {
+      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(tr('deviceVoice'))}</div>`;
     } else {
-      card.querySelector('.result-message').innerHTML = state.lang === 'en'
-        ? '<div class="message">Audio unavailable. Follow the written directions.</div>'
-        : '<div class="message">Translation or audio unavailable. Choose another voice language or follow the written directions.</div>';
+      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(tr('audioUnavailable'))}</div>`;
     }
   }
-  button.disabled = false; button.textContent = '◖ Play spoken directions';
+  button.disabled = false; button.textContent = tr('spoken');
 }
 
-function playDeviceVoice(text, language, card) {
+async function playDeviceVoice(text, language, card) {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
-  window.speechSynthesis.cancel();
+  const synthesis = window.speechSynthesis;
+  synthesis.cancel();
+  let voices = synthesis.getVoices();
+  if (!voices.length) {
+    await new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      if (synthesis.addEventListener) synthesis.addEventListener('voiceschanged', finish, { once: true });
+      else synthesis.onvoiceschanged = finish;
+      setTimeout(finish, 1200);
+    });
+    voices = synthesis.getVoices();
+  }
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = language === 'ta' ? 'ta-IN' : language === 'hi' ? 'hi-IN' : 'en-IN';
+  utterance.lang = languageTags[language] || 'en-IN';
   utterance.rate = 0.92;
-  const voices = window.speechSynthesis.getVoices();
   const match = voices.find(voice => voice.lang.toLowerCase().startsWith(language));
   if (language !== 'en' && !match) return false;
   if (match) utterance.voice = match;
   state.playback = { type: 'browser', utterance, card, paused: false };
   utterance.onend = finishPlayback;
   utterance.onerror = finishPlayback;
-  window.speechSynthesis.speak(utterance);
+  synthesis.speak(utterance);
   updatePlaybackButton();
   return true;
 }
@@ -516,7 +602,7 @@ function updatePlaybackButton() {
   document.querySelectorAll('[data-action="toggle-playback"]').forEach(button => {
     const active = state.playback && state.playback.card === button.closest('.journey-card');
     button.disabled = !active;
-    button.textContent = active && state.playback.paused ? '▶ Resume' : '⏸ Pause';
+    button.textContent = active && state.playback.paused ? tr('resume') : tr('pause');
     button.setAttribute('aria-pressed', String(Boolean(active && state.playback.paused)));
   });
 }
@@ -550,11 +636,11 @@ function formatGuideText(value) { return escapeHtml(cleanGuideText(value)).repla
 
 function renderNoRoute(from, to) {
   results.classList.remove('hidden');
-  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">LET’S TRY ANOTHER ROUTE</span><h2>No route found</h2></div></div><div class="message">The supplied dataset does not show a direct or one-transfer route from <strong>${escapeHtml(from.name)}</strong> to <strong>${escapeHtml(to.name)}</strong>. Try a nearby stop or station.</div>`;
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">${escapeHtml(tr('noRouteTitle'))}</span><h2>${escapeHtml(tr('noRouteTitle'))}</h2></div></div><div class="message">${escapeHtml(tr('noRoute', { from: from.name, to: to.name }))}</div>`;
 }
 function renderFilteredEmpty() {
   results.classList.remove('hidden');
-  results.innerHTML = '<div class="result-head"><div><span class="section-kicker">MODE FILTER</span><h2>No route with these modes</h2></div></div><div class="message">The dataset has no direct or one-transfer journey using only the selected modes. Turn on another mode to see more options.</div>';
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">${escapeHtml(tr('showModes'))}</span><h2>${escapeHtml(tr('filteredTitle'))}</h2></div></div><div class="message">${escapeHtml(tr('filtered'))}</div>`;
 }
 function showMessage(text) { results.classList.remove('hidden'); results.innerHTML = `<div class="message">${escapeHtml(text)}</div>`; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }

@@ -1,12 +1,12 @@
 # Wayfinder Chennai
 
-**A walk-up transit kiosk that helps visitors who do not speak Tamil understand how to travel around Chennai, including where to change services.**
+**A walk-up transit kiosk that helps visitors who do not understand English plan and follow journeys around Chennai in their regional language.**
 
 ![Wayfinder Chennai kiosk home screen](public/wayfinder-home.png)
 
 ## The idea
 
-The drawn user is a visitor who wants to explore Chennai but may not know local stop names or how to transfer between buses, metro and suburban rail. Wayfinder turns the supplied transit records into a simple kiosk flow: choose two stops, review the route, ask for a concise explanation, and play spoken directions in English, Hindi or Tamil.
+The drawn user is a visitor who wants to explore Chennai but may not know local stop names or how to transfer between buses, metro and suburban rail. Wayfinder turns the supplied transit records into a simple kiosk flow: choose two stops, review the route, ask for a concise explanation, and read or hear directions in English, Hindi, Tamil, Telugu, Kannada or Malayalam.
 
 Chennai One already combines bus, metro and suburban train journey planning. MTC and CMRL also provide their own route, schedule or fare tools. Our hypothesis is that a walk-up kiosk with a clear spoken transfer explanation is a useful fit for visitors unfamiliar with Chennai. We do not claim that other tools lack English or voice features.
 
@@ -14,6 +14,7 @@ Chennai One already combines bus, metro and suburban train journey planning. MTC
 
 - Stop autocomplete groups station platforms under the station name.
 - Persistent Bus, Metro and Train filters let visitors narrow the route options.
+- Localizes kiosk controls, route details and spoken fallback into English, Hindi, Tamil, Telugu, Kannada and Malayalam. The selected language is remembered on the device.
 - Finds direct and one-transfer journeys across MTC buses, Chennai Metro and suburban rail.
 - Checks one-transfer options against shared service dates and scheduled arrival/departure times, with a five-minute minimum transfer allowance unless the feed specifies more.
 - Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can show historical station averages and network-wide busy-hour context; these are sample observations, not live crowd levels.
@@ -57,13 +58,13 @@ OPENAI_BASE_URL=https://openrouter.ai/api/v1
 OPENAI_MODEL=prime-intellect/intellect-4:free
 ```
 
-If that free model is rate-limited, the server retries once with OpenRouter’s `openrouter/free` router. Free providers may still be busy. The guide then falls back to a short route summary from the dataset. English spoken directions can use a device voice if ElevenLabs is unavailable; Hindi and Tamil require a matching device voice or ElevenLabs.
+If that free model is rate-limited, the server retries once with OpenRouter’s `openrouter/free` router. Free providers may still be busy. The guide then falls back to a short route summary in the selected language. Spoken directions use ElevenLabs v3 with a language-specific code, or a matching voice installed on the device. Optional per-language ElevenLabs voices can be configured with `ELEVENLABS_VOICE_ID_HI`, `ELEVENLABS_VOICE_ID_TA`, `ELEVENLABS_VOICE_ID_TE`, `ELEVENLABS_VOICE_ID_KN` and `ELEVENLABS_VOICE_ID_ML`; otherwise the shared `ELEVENLABS_VOICE_ID` is used. Station names remain in the dataset’s original spelling so visitors can match them to signs; generated guides can also provide a phonetic form.
 
 ## Dataset and limits
 
 The compressed bundle at `public/data/transit.json.gz` contains 6,542 stops, 5,402 route records and all 48,431 trip schedules with their stop times, plus the supplied calendar, fare, transfer, pathway, shape and CMRL ridership tables. Search uses station/platform relationships, direct and one-transfer patterns, schedules and calendars. Matching fare and official operator information is shown when available. Historical Metro station summaries are displayed when a route endpoint matches a sampled station; they are not live crowd estimates.
 
-Timetables are not live. The supplied dataset README says MTC timetable data was collected in April 2026 and Chennai Metro timetable dates are from 2021. The feed has no Tamil stop names or accessibility flags. It is transit data, not a directory of attractions or restaurants: the app can route to represented stops such as Marina Beach, but does not recommend places to visit or eat.
+Timetables are not live. The supplied dataset README says MTC timetable data was collected in April 2026 and Chennai Metro timetable dates are from 2021. The feed has no regional-language stop names or accessibility flags, so stop labels retain their supplied spelling while the surrounding interface and route guidance can be localized. It is transit data, not a directory of attractions or restaurants: the app can route to represented stops such as Marina Beach, but does not recommend places to visit or eat.
 
 Dataset attribution and source licences are listed in [DATA-LICENSES.md](DATA-LICENSES.md). The root [MIT license](LICENSE) applies to project code and documentation, not the bundled third-party data.
 
@@ -71,7 +72,7 @@ Dataset attribution and source licences are listed in [DATA-LICENSES.md](DATA-LI
 
 1. Enter **Chennai Egmore → Tambaram** to show a suburban rail journey.
 2. Enter **Airport → Central Metro** to show a metro journey.
-3. Show a one-transfer bus journey, then use the AI guide and spoken directions to explain the handoff.
+3. Show a one-transfer bus journey, switch the interface to a regional language, then use the AI guide and spoken directions to explain the handoff.
 4. Be clear that recorded schedules are indicative, not live. If the AI provider is unavailable, show the dataset-based summary.
 
 ## Team

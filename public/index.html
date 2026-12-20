@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/styles.css">
   <style>
     .voice-select{display:flex;align-items:center;gap:7px;margin-left:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
-    .voice-select>span{font-size:8px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+    .voice-select>span{font-size:13px;color:var(--muted);font-weight:700}
     .voice-select select{border:0;background:transparent;color:var(--ink);font:700 11px 'DM Sans';outline:0;cursor:pointer}
     .journey-card{grid-template-columns:minmax(0,1fr) auto}
     .journey-card>div:first-child{min-width:0}
@@ -31,32 +31,32 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Wayfinder Chennai home"><span class="brand-mark">W</span><span>WAYFINDER <small>CHENNAI</small></span></a>
-    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><label class="voice-select"><span>VOICE</span><select id="language-select" aria-label="Spoken directions language"><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option></select></label></div>
+    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><label class="voice-select"><span aria-hidden="true">🌐</span><select id="language-select" aria-label="Language" data-i18n-aria="languageLabel"><option value="en">English</option><option value="hi">हिन्दी · Hindi</option><option value="ta">தமிழ் · Tamil</option><option value="te">తెలుగు · Telugu</option><option value="kn">ಕನ್ನಡ · Kannada</option><option value="ml">മലയാളം · Malayalam</option></select></label></div>
   </header>
   <main>
     <section class="intro">
-      <div class="eyebrow"><span>YOUR CITY, MADE SIMPLE</span><span class="eyebrow-line"></span><span>01 — 03</span></div>
-      <h1>Find your way<br><em>around Chennai.</em></h1>
-      <p class="intro-copy">A friendly guide to buses, metro and suburban trains.<br>Tell us where you’re going. We’ll help you get there.</p>
+      <div class="eyebrow"><span data-i18n="eyebrow">YOUR CITY, MADE SIMPLE</span><span class="eyebrow-line"></span><span>01 — 03</span></div>
+      <h1><span data-i18n="headline">Find your way around Chennai.</span></h1>
+      <p class="intro-copy" data-i18n="introCopy">A friendly guide to buses, metro and suburban trains. Tell us where you’re going. We’ll help you get there.</p>
     </section>
 
     <section class="planner" aria-labelledby="planner-title">
-      <div class="planner-head"><div><span class="section-kicker">JOURNEY PLANNER</span><h2 id="planner-title">Where would you like to go?</h2></div><span class="step-tag">STEP 01 <b>·</b> PLAN</span></div>
+      <div class="planner-head"><div><span class="section-kicker" data-i18n="plannerLabel">JOURNEY PLANNER</span><h2 id="planner-title" data-i18n="plannerTitle">Where would you like to go?</h2></div><span class="step-tag" data-i18n="stepPlan">STEP 01 · PLAN</span></div>
       <form id="journey-form" autocomplete="off">
-        <div class="place-field"><span class="place-icon origin-icon">●</span><label for="from-stop">STARTING FROM</label><input id="from-stop" placeholder="Choose a stop or station" required><div id="from-options" class="suggestions" role="listbox"></div></div>
-        <button class="swap" type="button" id="swap-button" aria-label="Swap starting point and destination">↕</button>
-        <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop">GOING TO</label><input id="to-stop" placeholder="Where do you want to go?" required><div id="to-options" class="suggestions" role="listbox"></div></div>
-        <button class="find-button" type="submit"><span>Find my way</span><span class="arrow">↗</span></button>
+        <div class="place-field"><span class="place-icon origin-icon">●</span><label for="from-stop" data-i18n="startingFrom">STARTING FROM</label><input id="from-stop" data-i18n-placeholder="fromPlaceholder" placeholder="Choose a stop or station" required><div id="from-options" class="suggestions" role="listbox"></div></div>
+      <button class="swap" type="button" id="swap-button" aria-label="Swap starting point and destination" data-i18n-aria="swap">↕</button>
+        <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop" data-i18n="goingTo">GOING TO</label><input id="to-stop" data-i18n-placeholder="toPlaceholder" placeholder="Where do you want to go?" required><div id="to-options" class="suggestions" role="listbox"></div></div>
+        <button class="find-button" type="submit"><span data-i18n="findWay">Find my way</span><span class="arrow">↗</span></button>
       </form>
-      <div class="mode-filters" role="group" aria-label="Filter routes by transit mode"><span>SHOW MODES</span><button type="button" data-mode="bus" aria-pressed="true">Bus</button><button type="button" data-mode="metro" aria-pressed="true">Metro</button><button type="button" data-mode="train" aria-pressed="true">Train</button></div>
-      <div class="popular"><span>POPULAR</span><button type="button" data-destination="Chennai International Airport">Airport</button><button type="button" data-destination="Marina Beach">Marina Beach</button><button type="button" data-destination="Central Metro">Central</button></div>
+      <div class="mode-filters" role="group" aria-label="Filter routes by transit mode" data-i18n-aria="filterAria"><span data-i18n="showModes">SHOW MODES</span><button type="button" data-mode="bus" aria-pressed="true" data-i18n="bus">Bus</button><button type="button" data-mode="metro" aria-pressed="true" data-i18n="metro">Metro</button><button type="button" data-mode="train" aria-pressed="true" data-i18n="train">Train</button></div>
+      <div class="popular"><span data-i18n="popular">POPULAR</span><button type="button" data-destination="Chennai International Airport" data-i18n="airport">Airport</button><button type="button" data-destination="Marina Beach" data-i18n="marina">Marina Beach</button><button type="button" data-destination="Central Metro" data-i18n="central">Central</button></div>
     </section>
 
     <section id="results" class="results hidden" aria-live="polite"></section>
 
-    <section class="why-row"><div class="why-icon">✳</div><div><strong>Made for the first day in town.</strong><p>Clear steps, familiar landmarks and help in your language.</p></div><span class="why-number">01 / 03</span></section>
+    <section class="why-row"><div class="why-icon">✳</div><div><strong data-i18n="whyTitle">Made for the first day in town.</strong><p data-i18n="whyCopy">Clear steps, familiar landmarks and help in your language.</p></div><span class="why-number">01 / 03</span></section>
   </main>
-  <footer><span>WAYFINDER CHENNAI</span><span>Routes based on supplied Chennai transit data · Timetables may be indicative</span><span>© 2026</span></footer>
+  <footer><span>WAYFINDER CHENNAI</span><span data-i18n="footerNote">Routes based on supplied Chennai transit data · Timetables may be indicative</span><span>© 2026</span></footer>
   <script src="/app.js"></script>
 </body>
 </html>
