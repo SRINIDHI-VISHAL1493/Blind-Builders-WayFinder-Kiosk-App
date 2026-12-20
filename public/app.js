@@ -217,9 +217,11 @@ function renderRoutes() {
       const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
       const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
       const timeSpan = departureTimes.length ? `Departures recorded: ${displayTime(departureTimes[0])}–${displayTime(departureTimes[departureTimes.length - 1])} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
-      const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id), stationRidership(names.at(-1))].filter(Boolean).join(' · ');
+      const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id)].filter(Boolean).join(' · ');
+      const agency = agencyFor(leg.route.agency);
+      const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidership([names[0], names.at(-1)]) : '';
       const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''}</div>` : '';
-      return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops · ${escapeHtml(detail)}</div><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
+      return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">Official ${escapeHtml(agency.agency_name)} website ↗</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
     }).join('');
     return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</span><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">⏸ Pause</button></div><div class="result-message"></div></article>`;
   }).join('');
@@ -255,8 +257,21 @@ function fareFor(routeId) {
 function stationRidership(name) {
   const summary = state.data.tables?.metro_ridership_station_summary || [];
   const norm = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const record = summary.find(row => norm(row.canonical_station_name || row.cmrl_name) === norm(name));
-  return record?.boardings_weekday ? `Metro weekday boardings ${Number(record.boardings_weekday).toLocaleString()} (dataset)` : '';
+  const names = Array.isArray(name) ? name : [name];
+  const records = names.map(input => {
+    const query = norm(input);
+    if (!query) return null;
+    return summary.find(row => [row.cmrl_name, row.canonical_station_name].some(alias => norm(alias) === query || norm(alias).includes(query) || query.includes(norm(alias))));
+  }).filter((row, index, rows) => row && rows.indexOf(row) === index).slice(0, 2);
+  if (!records.length) return '';
+  const values = records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} weekday / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} weekend average`);
+  return `Historical Metro station boardings (${records[0].days_observed} observed days): ${values.join('; ')}. Not live crowd data.`;
+}
+
+function agencyFor(id) {
+  if (!id) return null;
+  const agency = (state.data.tables?.agency || []).find(row => row.agency_id === id);
+  return agency?.agency_url ? agency : null;
 }
 
 function selectedOption(index) { return state.journey.options[index]; }

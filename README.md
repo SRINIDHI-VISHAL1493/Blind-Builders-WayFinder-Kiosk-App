@@ -14,7 +14,7 @@ Chennai One already combines bus, metro and suburban train journey planning. MTC
 
 - Stop autocomplete groups station platforms under the station name.
 - Finds direct and one-transfer journeys across MTC buses, Chennai Metro and suburban rail.
-- Shows ordered stops, dataset departure ranges, service calendar, and matching fare or ridership details when available.
+- Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can also show historical weekday/weekend station boarding averages; these are sample observations, not live crowd levels.
 - Uses an LLM to explain the selected route facts without inventing live service information.
 - Plays spoken directions with pause/resume controls. If ElevenLabs is unavailable, the app tries a matching voice on the device.
 - Keeps route search and written directions available from the local dataset if the LLM provider is unavailable.
@@ -59,7 +59,7 @@ If that free model is rate-limited, the server retries once with OpenRouter’s 
 
 ## Dataset and limits
 
-The compressed bundle at `public/data/transit.json.gz` contains 6,542 stops, 5,402 route records and all 48,431 trip schedules with their stop times, plus the supplied calendar, fare, transfer, pathway, shape and CMRL ridership tables. Search uses station/platform relationships, direct and one-transfer patterns, schedules and calendars. Matching fare and station-ridership details are shown when available.
+The compressed bundle at `public/data/transit.json.gz` contains 6,542 stops, 5,402 route records and all 48,431 trip schedules with their stop times, plus the supplied calendar, fare, transfer, pathway, shape and CMRL ridership tables. Search uses station/platform relationships, direct and one-transfer patterns, schedules and calendars. Matching fare and official operator information is shown when available. Historical Metro station summaries are displayed when a route endpoint matches a sampled station; they are not live crowd estimates.
 
 Timetables are not live. The supplied dataset README says MTC timetable data was collected in April 2026 and Chennai Metro timetable dates are from 2021. The feed has no Tamil stop names or accessibility flags. It is transit data, not a directory of attractions or restaurants: the app can route to represented stops such as Marina Beach, but does not recommend places to visit or eat.
 
