@@ -2,6 +2,8 @@
 
 A walk-up transit kiosk for visitors who want simple directions across Chennai buses, metro and suburban rail. It searches the supplied GTFS feed and can use a language model to explain a route, with ElevenLabs text-to-speech for spoken directions.
 
+![Wayfinder Chennai kiosk home screen](public/wayfinder-home.png)
+
 ## Run it
 
 Requirements are Node.js 18 or newer. Python 3 is only needed when rebuilding the compact route index.
