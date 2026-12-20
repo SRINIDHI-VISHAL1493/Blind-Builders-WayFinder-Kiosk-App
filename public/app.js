@@ -217,7 +217,7 @@ function renderRoutes() {
       const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
       const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
       const timeSpan = departureTimes.length ? `Departures recorded: ${displayTime(departureTimes[0])}–${displayTime(departureTimes[departureTimes.length - 1])} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
-      const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id)].filter(Boolean).join(' · ');
+      const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id, leg.sequence[0].id, leg.sequence.at(-1).id)].filter(Boolean).join(' · ');
       const agency = agencyFor(leg.route.agency);
       const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidership([names[0], names.at(-1)]) : '';
       const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''}</div>` : '';
@@ -246,12 +246,19 @@ function serviceCalendarInfo(pattern) {
   return `Calendar: ${label}${range}`;
 }
 
-function fareFor(routeId) {
+function fareFor(routeId, fromId, toId) {
   const rules = state.data.tables?.fare_rules || [], attributes = state.data.tables?.fare_attributes || [];
-  const ids = new Set(rules.filter(row => row.route_id === routeId).map(row => row.fare_id));
+  const fromZone = state.data.stopsById[fromId]?.zone;
+  const toZone = state.data.stopsById[toId]?.zone;
+  const routeRules = rules.filter(row => row.route_id?.trim() === routeId);
+  const zoneRules = fromZone && toZone ? rules.filter(row =>
+    (row.origin_id === fromZone && row.destination_id === toZone) ||
+    (row.origin_id === toZone && row.destination_id === fromZone)
+  ) : [];
+  const ids = new Set([...(routeRules.length ? routeRules : zoneRules)].map(row => row.fare_id));
   const fares = attributes.filter(row => ids.has(row.fare_id));
   const prices = [...new Set(fares.map(row => `${row.currency_type || ''} ${row.price}`.trim()))];
-  return prices.length ? `Dataset fare ${prices.join('/')}` : '';
+  return prices.length ? `Dataset fare ${prices.map(price => price.replace(/^INR\s*/, '₹')).join('/')}` : '';
 }
 
 function stationRidership(name) {
