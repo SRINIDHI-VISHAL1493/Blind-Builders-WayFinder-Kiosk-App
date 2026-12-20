@@ -1,0 +1,57 @@
+# Wayfinder Chennai
+
+A walk-up transit kiosk for visitors who want simple directions across Chennai buses, metro and suburban rail. It searches the supplied GTFS feed and can use a language model to explain a route, with ElevenLabs text-to-speech for spoken directions.
+
+## Run it
+
+Requirements are Node.js 18 or newer and Python 3.
+
+```sh
+npm run build:data
+npm start
+```
+
+Open `http://localhost:4173`. The data build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
+
+The generated browser index is `public/data/transit.json`. It contains stop names, route labels and one representative stop pattern per distinct route direction. It does not include the full 55 MB stop-times file.
+
+## AI and voice
+
+Route matching uses GTFS records. The LLM receives the selected route and stop names and turns those facts into a short visitor-friendly explanation. It is told to avoid inventing live service status, fares or platform information. The LLM is optional until its key is configured.
+
+Copy `.env.example` to `.env`, then add credentials locally:
+
+```text
+OPENAI_API_KEY=your-key
+ELEVENLABS_API_KEY=your-key
+```
+
+The server reads these keys and calls the providers. Browser JavaScript never receives the keys. `.env` is ignored by Git. You can set `OPENAI_BASE_URL` and `OPENAI_MODEL` for a compatible chat-completions provider. The route explainer defaults to `gpt-4o-mini`.
+
+The voice selector cycles through English, Hindi and Tamil. English speech reads route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. Both AI and voice keys are needed for Hindi or Tamil audio.
+
+## Existing tools and the gap we are testing
+
+Chennai already has useful journey-planning tools. The Chennai One app covers bus, metro and train journeys, MTC provides a web journey planner and bus tracking, and CMRL provides a metro travel planner. Wayfinder does not claim that multimodal transit planning is new.
+
+Our design hypothesis is that a walk-up kiosk can serve a visitor who does not speak Tamil with a simpler, spoken, step-by-step explanation and no app installation. We have not verified that competing tools lack these features, so treat this as a user-experience gap to test. The first build is narrower than those services. It matches direct service patterns only and does not yet plan transfers.
+
+- [Chennai One app](https://play.google.com/store/apps/details?id=in.mobility.cumta)
+- [MTC journey planner and bus tracking](https://mtcbus.tn.gov.in/)
+- [CMRL travel planner](https://travelplanner.chennaimetrorail.org/)
+
+## Data notes
+
+The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels its service information accordingly. It searches direct single-service routes for the first build. If there is no direct route, it says so instead of inventing a transfer.
+
+Dataset sources and licences listed in the supplied README:
+
+- ChennaiGTFS v0.2.0 unified feed, data under ODbL, from [ChennaiGTFS](https://github.com/ungalsoththu/ChennaiGTFS).
+- Chennai Metro ridership from [CMRL public passenger-flow figures](https://www.kaggle.com/datasets/subhashb21022/cmrl-datasets), CC BY-SA 4.0.
+
+## Demo story
+
+1. Enter two stops from autocomplete and show that the route comes from the Chennai dataset.
+2. Ask the AI guide to explain the route, then play the directions in the selected language.
+3. Explain the data limits honestly. The current route finder returns direct-service matches and treats metro times as indicative.
+4. For a slow-internet twist, the route index is generated locally and route search remains local. AI explanation and new speech generation need network access, so the written route remains visible as the fallback.

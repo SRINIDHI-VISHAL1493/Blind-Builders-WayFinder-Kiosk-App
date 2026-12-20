@@ -1,0 +1,187 @@
+const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en' };
+const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
+const languageCodes = { en: 'en', hi: 'hi', ta: 'ta' };
+const fromInput = document.querySelector('#from-stop');
+const toInput = document.querySelector('#to-stop');
+const results = document.querySelector('#results');
+
+async function boot() {
+  const status = document.querySelector('#data-status');
+  try {
+    const response = await fetch('/data/transit.json');
+    if (!response.ok) throw new Error('No route index');
+    state.data = await response.json();
+    status.textContent = `${state.data.stops.length.toLocaleString()} stops indexed`;
+  } catch {
+    status.textContent = 'Dataset setup needed';
+    status.style.color = '#b64f32';
+    results.classList.remove('hidden');
+    results.innerHTML = '<div class="message">The route index is missing. Run <code>npm run build:data</code> to prepare the supplied Chennai transit dataset.</div>';
+  }
+}
+
+function attachAutocomplete(input, box, key) {
+  input.addEventListener('input', () => {
+    state[key] = null;
+    input.closest('.place-field').classList.remove('selected');
+    if (!state.data || input.value.trim().length < 2) { box.classList.remove('open'); return; }
+    const matches = matchingStops(input.value).slice(0, 7);
+    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span>${escapeHtml(stop.name)}</span><small>${escapeHtml(stop.system)}</small></button>`).join('') || '<div class="suggestion">No matching stops found</div>';
+    box.classList.add('open');
+    box.querySelectorAll('[data-index]').forEach(button => button.addEventListener('click', () => {
+      const stop = matches[Number(button.dataset.index)];
+      state[key] = stop;
+      input.value = stop.name;
+      input.closest('.place-field').classList.add('selected');
+      box.classList.remove('open');
+    }));
+  });
+  document.addEventListener('click', event => { if (!box.contains(event.target) && event.target !== input) box.classList.remove('open'); });
+}
+
+function matchingStops(value) {
+  const query = value.trim().toLowerCase();
+  const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query));
+  if (direct.length) return direct;
+  const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
+  return state.data.stops.map(stop => {
+    const name = stop.name.toLowerCase();
+    const score = words.reduce((total, word) => total + (name.includes(word) ? (word === 'airport' ? 3 : 1) : 0), 0);
+    return { stop, score };
+  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.stop.name.localeCompare(b.stop.name)).map(item => item.stop);
+}
+
+attachAutocomplete(fromInput, document.querySelector('#from-options'), 'selectedFrom');
+attachAutocomplete(toInput, document.querySelector('#to-options'), 'selectedTo');
+
+document.querySelector('#swap-button').addEventListener('click', () => {
+  const from = state.selectedFrom; state.selectedFrom = state.selectedTo; state.selectedTo = from;
+  const text = fromInput.value; fromInput.value = toInput.value; toInput.value = text;
+});
+
+document.querySelectorAll('[data-destination]').forEach(button => button.addEventListener('click', () => {
+  toInput.value = button.dataset.destination; state.selectedTo = null; toInput.dispatchEvent(new Event('input'));
+}));
+
+document.querySelector('#language-button').addEventListener('click', event => {
+  const next = state.lang === 'en' ? 'hi' : state.lang === 'hi' ? 'ta' : 'en';
+  state.lang = next; event.currentTarget.innerHTML = `VOICE · ${next.toUpperCase()} <span>⌄</span>`;
+});
+
+document.querySelector('#journey-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!state.data) return;
+  const from = state.selectedFrom;
+  const to = state.selectedTo;
+  if (!from || !to) {
+    showMessage('Choose a row from each open suggestion list. For the airport, try “Airport” and select “Chennai Airport Metro”. Navalur has multiple bus stops, so select the one you want.');
+    if (!from) { fromInput.dispatchEvent(new Event('input')); fromInput.focus(); }
+    if (!to) toInput.dispatchEvent(new Event('input'));
+    return;
+  }
+  if (from.id === to.id) return showMessage('Choose two different stops for your journey.');
+  state.selectedFrom = from; state.selectedTo = to;
+  const options = findRoutes(from.id, to.id);
+  if (!options.length) return renderNoRoute(from, to);
+  state.journey = { from, to, options };
+  renderRoutes();
+});
+
+function findRoutes(fromId, toId) {
+  const output = [];
+  for (const pattern of state.data.patterns) {
+    const start = pattern.stops.findIndex(item => item.id === fromId);
+    const end = pattern.stops.findIndex((item, index) => index > start && item.id === toId);
+    if (start < 0 || end < 0) continue;
+    const route = state.data.routesById?.[pattern.routeId] || state.data.routes.find(item => item.id === pattern.routeId);
+    if (!route) continue;
+    output.push({ route, sequence: pattern.stops.slice(start, end + 1) });
+  }
+  output.sort((a, b) => a.sequence.length - b.sequence.length || a.route.short.localeCompare(b.route.short));
+  return output.slice(0, 3);
+}
+
+function renderRoutes() {
+  results.classList.remove('hidden');
+  const { from, to, options } = state.journey;
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} direct option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
+    const names = option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id);
+    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ Explain my journey</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
+  }).join('');
+  results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
+  results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
+  results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function selectedOption(index) { return state.journey.options[index]; }
+function routeText(index) {
+  const option = selectedOption(index);
+  const names = option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id);
+  return `Start at ${names[0]}. Take the ${option.route.system} service ${option.route.short || option.route.name}. Stay on for ${names.length - 1} stops and get off at ${names[names.length - 1]}. Stops along the way are ${names.slice(1, -1).join(', ') || 'none'}. Timetable information is indicative.`;
+}
+
+async function explainRoute(index, button) {
+  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Preparing your guide…';
+  const option = selectedOption(index);
+  try {
+    const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+    const data = await response.json(); if (!response.ok) throw new Error(data.error);
+    card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(data.text)}</div>`;
+  } catch (error) {
+    const fallback = routeText(index);
+    card.querySelector('.result-message').innerHTML = `<div class="message"><strong>AI guide unavailable.</strong> ${escapeHtml(error.message || '')}<br><br><strong>Dataset directions:</strong> ${escapeHtml(fallback)}</div>`;
+  }
+  button.disabled = false; button.textContent = '✦ Explain my journey';
+}
+
+async function speakRoute(index, button) {
+  const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Making audio…';
+  try {
+    let spokenText = routeText(index);
+    if (state.lang !== 'en') {
+      const option = selectedOption(index);
+      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+      const translatedData = await translated.json(); if (!translated.ok) throw new Error(translatedData.error);
+      spokenText = translatedData.text;
+    }
+    const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: spokenText, language: languageCodes[state.lang] }) });
+    if (!response.ok) {
+      const data = await response.json();
+      if (!playDeviceVoice(spokenText, languageCodes[state.lang])) throw new Error(data.error || 'Voice generation failed.');
+      card.querySelector('.result-message').innerHTML = `<div class="message">ElevenLabs is unavailable. Playing your device’s voice instead. ${escapeHtml(data.error || '')} Written directions remain on screen.</div>`;
+    } else {
+      const audio = new Audio(URL.createObjectURL(await response.blob())); audio.onended = () => URL.revokeObjectURL(audio.src); await audio.play();
+      card.querySelector('.result-message').innerHTML = '<div class="message">ElevenLabs directions are playing. Written steps remain on screen.</div>';
+    }
+  } catch (error) {
+    const fallbackText = routeText(index);
+    if (playDeviceVoice(fallbackText, languageCodes[state.lang])) {
+      card.querySelector('.result-message').innerHTML = `<div class="message">Could not use ElevenLabs. Playing your device’s voice instead. ${escapeHtml(error.message || '')} Written directions remain on screen.</div>`;
+    } else {
+      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(error.message || 'Could not play audio.')}</div>`;
+    }
+  }
+  button.disabled = false; button.textContent = '◖ Play spoken directions';
+}
+
+function playDeviceVoice(text, language) {
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = language === 'ta' ? 'ta-IN' : language === 'hi' ? 'hi-IN' : 'en-IN';
+  utterance.rate = 0.92;
+  const voices = window.speechSynthesis.getVoices();
+  const match = voices.find(voice => voice.lang.toLowerCase().startsWith(language));
+  if (match) utterance.voice = match;
+  window.speechSynthesis.speak(utterance);
+  return true;
+}
+
+function renderNoRoute(from, to) {
+  results.classList.remove('hidden');
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">LET’S TRY ANOTHER ROUTE</span><h2>No direct route found</h2></div></div><div class="message">The supplied dataset does not show a single service from <strong>${escapeHtml(from.name)}</strong> to <strong>${escapeHtml(to.name)}</strong>. Try a nearby station or choose a destination with a direct option. Transfer planning is coming next.</div>`;
+}
+function showMessage(text) { results.classList.remove('hidden'); results.innerHTML = `<div class="message">${escapeHtml(text)}</div>`; }
+function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
+
+boot();

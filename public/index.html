@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#20372d">
+  <title>Wayfinder Chennai · Transit kiosk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .journey-card{grid-template-columns:minmax(0,1fr) auto}
+    .journey-card>div:first-child{min-width:0}
+    .journey-card .route-title{overflow-wrap:anywhere}
+    .journey-card .route-pill{white-space:nowrap}
+    .journey-card .steps{grid-column:1/-1;width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:10px}
+    .journey-card .step{flex:0 0 124px;min-width:124px}
+    .journey-card .ai-actions,.journey-card .result-message{grid-column:1/-1;min-width:0}
+    @media(max-width:470px){.journey-card .steps{display:flex}.journey-card .step{padding:13px 10px 0 0;border-top:1px solid #738076;border-left:0}.journey-card .step:before{top:8px;left:0}.journey-card .step strong,.journey-card .step small{display:block;margin-right:0}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Wayfinder Chennai home"><span class="brand-mark">W</span><span>WAYFINDER <small>CHENNAI</small></span></a>
+    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><button class="language" id="language-button" type="button" aria-label="Change spoken directions language">VOICE · EN <span>⌄</span></button></div>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="eyebrow"><span>YOUR CITY, MADE SIMPLE</span><span class="eyebrow-line"></span><span>01 — 03</span></div>
+      <h1>Find your way<br><em>around Chennai.</em></h1>
+      <p class="intro-copy">A friendly guide to buses, metro and suburban trains.<br>Tell us where you’re going. We’ll help you get there.</p>
+    </section>
+
+    <section class="planner" aria-labelledby="planner-title">
+      <div class="planner-head"><div><span class="section-kicker">JOURNEY PLANNER</span><h2 id="planner-title">Where would you like to go?</h2></div><span class="step-tag">STEP 01 <b>·</b> PLAN</span></div>
+      <form id="journey-form" autocomplete="off">
+        <div class="place-field"><span class="place-icon origin-icon">●</span><label for="from-stop">STARTING FROM</label><input id="from-stop" placeholder="Choose a stop or station" required><div id="from-options" class="suggestions" role="listbox"></div></div>
+        <button class="swap" type="button" id="swap-button" aria-label="Swap starting point and destination">↕</button>
+        <div class="place-field"><span class="place-icon destination-icon">◆</span><label for="to-stop">GOING TO</label><input id="to-stop" placeholder="Where do you want to go?" required><div id="to-options" class="suggestions" role="listbox"></div></div>
+        <button class="find-button" type="submit"><span>Find my way</span><span class="arrow">↗</span></button>
+      </form>
+      <div class="popular"><span>POPULAR</span><button type="button" data-destination="Chennai International Airport">Airport</button><button type="button" data-destination="Marina Beach">Marina Beach</button><button type="button" data-destination="Central Metro">Central</button></div>
+    </section>
+
+    <section id="results" class="results hidden" aria-live="polite"></section>
+
+    <section class="why-row"><div class="why-icon">✳</div><div><strong>Made for the first day in town.</strong><p>Clear steps, familiar landmarks and help in your language.</p></div><span class="why-number">01 / 03</span></section>
+  </main>
+  <footer><span>WAYFINDER CHENNAI</span><span>Routes based on supplied Chennai transit data · Timetables may be indicative</span><span>© 2026</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>
