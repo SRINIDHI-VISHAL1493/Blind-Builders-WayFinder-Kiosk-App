@@ -4,6 +4,15 @@
 
 ![Wayfinder Chennai kiosk home screen](public/wayfinder-home.png)
 
+## What it does
+
+- Finds direct and one-transfer bus, metro and suburban rail journeys from the supplied feed.
+- Shows ordered stops, recorded schedule ranges and service-calendar coverage, with explicit notes that timetable data is not live.
+- Uses a grounded LLM to explain the selected journey in English, Hindi or Tamil.
+- Reads spoken directions with pause/resume controls, falling back to a matching device voice when ElevenLabs is unavailable.
+
+**Stack:** Node.js built-in HTTP server and `fetch`; browser JavaScript, HTML and CSS; Python standard-library CSV/ZIP processing for the dataset build; GTFS/CMRL data; OpenAI-compatible chat-completions API; optional ElevenLabs text-to-speech.
+
 ## Run it
 
 Requirements are Node.js 18 or newer. Python 3 is only needed when rebuilding the dataset bundle.
@@ -49,9 +58,11 @@ If that free model is temporarily rate-limited, the server retries once with Ope
 
 The voice selector offers English, Hindi and Tamil. English speech reads concise route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries a matching voice installed on the device. It does not read English text in a selected Hindi or Tamil voice. Spoken playback has pause and resume controls for both ElevenLabs audio and supported device speech.
 
-## Existing tools and the gap we are testing
+## Team
 
-Chennai already has useful journey-planning tools. The Chennai One app covers bus, metro and train journeys, MTC provides a web journey planner and bus tracking, and CMRL provides a metro travel planner. Wayfinder does not claim that multimodal transit planning is new.
+Solo team: **Srinidhi Vishal Chejarla**. All commits in this repository are from the team member who built the project.
+
+## Existing tools and the gap we are testing
 
 Chennai One already combines bus, metro and suburban train journey planning, while MTC and CMRL provide their own route, schedule or fare tools. The design hypothesis to test is whether a walk-up kiosk with a short, spoken transfer explanation is a better fit for a visitor unfamiliar with Chennai than opening a commuter app or separate transit websites. We do not claim that the other tools lack English or voice features.
 
@@ -63,7 +74,7 @@ Chennai One already combines bus, metro and suburban train journey planning, whi
 
 The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search supports direct journeys and one transfer; if neither is found, it says so rather than inventing a route.
 
-Dataset sources and licences listed in the supplied README:
+Dataset sources and licences listed in the supplied README are documented separately in [DATA-LICENSES.md](DATA-LICENSES.md). The root [LICENSE](LICENSE) applies to the project source code, not the third-party dataset bundle.
 
 - ChennaiGTFS v0.2.0 unified feed, data under ODbL, from [ChennaiGTFS](https://github.com/ungalsoththu/ChennaiGTFS).
 - Chennai Metro ridership from [CMRL public passenger-flow figures](https://www.kaggle.com/datasets/subhashb21022/cmrl-datasets), CC BY-SA 4.0.
