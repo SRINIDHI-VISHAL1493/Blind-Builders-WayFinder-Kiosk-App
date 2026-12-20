@@ -1,4 +1,4 @@
-const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en' };
+const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null };
 const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta' };
 const fromInput = document.querySelector('#from-stop');
@@ -13,6 +13,7 @@ async function boot() {
     state.data = await response.json();
     state.data.routesById = Object.fromEntries(state.data.routes.map(route => [route.id, route]));
     state.data.stopsById = Object.fromEntries(state.data.stops.map(stop => [stop.id, stop]));
+    state.data.calendarsById = Object.fromEntries((state.data.tables.calendar || []).map(row => [row.service_id, row]));
     state.data.tripCount = state.data.patterns.reduce((sum, pattern) => sum + pattern.trips.length, 0);
     status.textContent = `${state.data.stops.length.toLocaleString()} stops · ${state.data.tripCount.toLocaleString()} trips indexed`;
   } catch {
@@ -167,16 +168,32 @@ function renderRoutes() {
     const legsHtml = option.legs.map((leg, legIndex) => {
       const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
       const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
-      const timeSpan = departureTimes.length ? `Dataset departures ${departureTimes[0]}–${departureTimes[departureTimes.length - 1]} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
-      const detail = [timeSpan, fareFor(leg.route.id), stationRidership(names.at(-1))].filter(Boolean).join(' · ');
+      const timeSpan = departureTimes.length ? `Departures recorded: ${displayTime(departureTimes[0])}–${displayTime(departureTimes[departureTimes.length - 1])} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
+      const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id), stationRidership(names.at(-1))].filter(Boolean).join(' · ');
       const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''}</div>` : '';
       return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops · ${escapeHtml(detail)}</div><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
     }).join('');
-    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</div>${legsHtml}</div><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
+    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</span><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">⏸ Pause</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
+  results.querySelectorAll('[data-action="toggle-playback"]').forEach(button => button.addEventListener('click', () => togglePlayback(button)));
   results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function displayTime(value) { return String(value).replace(/:(\d\d):00$/, ':$1'); }
+
+function serviceCalendarInfo(pattern) {
+  const calendarRows = [...new Set(pattern.trips.map(trip => trip.serviceId))].map(id => state.data.calendarsById[id]).filter(Boolean);
+  if (!calendarRows.length) return '';
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const active = days.filter(day => calendarRows.some(row => row[day] === '1'));
+  const label = active.length === 7 ? 'daily in feed' : active.join(', ');
+  const starts = calendarRows.map(row => row.start_date).filter(Boolean).sort();
+  const ends = calendarRows.map(row => row.end_date).filter(Boolean).sort();
+  const pretty = value => value && value.length === 8 ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}` : value;
+  const range = starts.length && ends.length ? ` · ${pretty(starts[0])} to ${pretty(ends.at(-1))}` : '';
+  return `Calendar: ${label}${range}`;
 }
 
 function fareFor(routeId) {
@@ -242,6 +259,7 @@ async function explainRoute(index, button) {
 
 async function speakRoute(index, button) {
   const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Making audio…';
+  stopPlayback();
   try {
     let spokenText = routeText(index);
     if (state.lang !== 'en') {
@@ -253,15 +271,19 @@ async function speakRoute(index, button) {
     const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: spokenText, language: languageCodes[state.lang] }) });
     if (!response.ok) {
       const data = await response.json();
-      if (!playDeviceVoice(spokenText, languageCodes[state.lang])) throw new Error(data.error || 'Voice generation failed.');
+      if (!playDeviceVoice(spokenText, languageCodes[state.lang], card)) throw new Error(data.error || 'Voice generation failed.');
       card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
     } else {
-      const audio = new Audio(URL.createObjectURL(await response.blob())); audio.onended = () => URL.revokeObjectURL(audio.src); await audio.play();
+      const audio = new Audio(URL.createObjectURL(await response.blob()));
+      state.playback = { type: 'audio', audio, card, paused: false };
+      audio.onended = () => { URL.revokeObjectURL(audio.src); finishPlayback(); };
+      audio.onerror = finishPlayback;
+      await audio.play(); updatePlaybackButton();
       card.querySelector('.result-message').innerHTML = '<div class="message">Playing spoken directions.</div>';
     }
   } catch (error) {
     const fallbackText = routeText(index);
-    if (state.lang === 'en' && playDeviceVoice(fallbackText, languageCodes[state.lang])) {
+    if (state.lang === 'en' && playDeviceVoice(fallbackText, languageCodes[state.lang], card)) {
       card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
     } else {
       card.querySelector('.result-message').innerHTML = state.lang === 'en'
@@ -272,7 +294,7 @@ async function speakRoute(index, button) {
   button.disabled = false; button.textContent = '◖ Play spoken directions';
 }
 
-function playDeviceVoice(text, language) {
+function playDeviceVoice(text, language, card) {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
@@ -282,8 +304,43 @@ function playDeviceVoice(text, language) {
   const match = voices.find(voice => voice.lang.toLowerCase().startsWith(language));
   if (language !== 'en' && !match) return false;
   if (match) utterance.voice = match;
+  state.playback = { type: 'browser', utterance, card, paused: false };
+  utterance.onend = finishPlayback;
+  utterance.onerror = finishPlayback;
   window.speechSynthesis.speak(utterance);
+  updatePlaybackButton();
   return true;
+}
+
+function updatePlaybackButton() {
+  document.querySelectorAll('[data-action="toggle-playback"]').forEach(button => {
+    const active = state.playback && state.playback.card === button.closest('.journey-card');
+    button.disabled = !active;
+    button.textContent = active && state.playback.paused ? '▶ Resume' : '⏸ Pause';
+    button.setAttribute('aria-pressed', String(Boolean(active && state.playback.paused)));
+  });
+}
+
+function togglePlayback(button) {
+  const playback = state.playback;
+  if (!playback || playback.card !== button.closest('.journey-card')) return;
+  if (playback.type === 'audio') {
+    if (playback.paused) playback.audio.play().catch(finishPlayback);
+    else playback.audio.pause();
+  } else if (playback.paused) window.speechSynthesis.resume();
+  else window.speechSynthesis.pause();
+  playback.paused = !playback.paused;
+  updatePlaybackButton();
+}
+
+function finishPlayback() { state.playback = null; updatePlaybackButton(); }
+
+function stopPlayback() {
+  if (!state.playback) return;
+  if (state.playback.type === 'audio') { state.playback.audio.pause(); state.playback.audio.currentTime = 0; }
+  else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  state.playback = null;
+  updatePlaybackButton();
 }
 
 function cleanGuideText(value) {

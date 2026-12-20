@@ -14,7 +14,7 @@ npm start
 
 Open `http://localhost:4173`. The compressed dataset bundle is included, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
-The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
+The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule and service-calendar coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare and ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
 
 ## AI and voice
 
@@ -38,7 +38,7 @@ OPENAI_MODEL=prime-intellect/intellect-4:free
 
 If that free model is temporarily rate-limited, the server retries once with OpenRouter's `openrouter/free` router. Free models can still be busy or rate-limited.
 
-The voice selector offers English, Hindi and Tamil. English speech reads concise route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries a matching voice installed on the device. It does not read English text in a selected Hindi or Tamil voice.
+The voice selector offers English, Hindi and Tamil. English speech reads concise route steps directly. Hindi and Tamil speech use the LLM explanation first, then ElevenLabs speaks it. When ElevenLabs is unavailable, the app tries a matching voice installed on the device. It does not read English text in a selected Hindi or Tamil voice. Spoken playback has pause and resume controls for both ElevenLabs audio and supported device speech.
 
 ## Existing tools and the gap we are testing
 
