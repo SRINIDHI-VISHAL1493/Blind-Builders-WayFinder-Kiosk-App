@@ -1,4 +1,4 @@
-const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null };
+const state = { data: null, selectedFrom: null, selectedTo: null, journey: null, lang: 'en', playback: null, selectedModes: new Set(['bus', 'metro', 'train']) };
 const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta' };
 const fromInput = document.querySelector('#from-stop');
@@ -14,6 +14,9 @@ async function boot() {
     state.data.routesById = Object.fromEntries(state.data.routes.map(route => [route.id, route]));
     state.data.stopsById = Object.fromEntries(state.data.stops.map(stop => [stop.id, stop]));
     state.data.calendarsById = Object.fromEntries((state.data.tables.calendar || []).map(row => [row.service_id, row]));
+    state.data.serviceDatesById = buildServiceDates(state.data.tables.calendar || [], state.data.tables.calendar_dates || []);
+    state.data.serviceOverlapCache = new Map();
+    state.data.metroHourlyHint = metroHourlyHint(state.data.tables.metro_ridership_hourly || []);
     state.data.stopIdsByStationId = new Map();
     for (const stop of state.data.stops) {
       const stationId = stop.parent || stop.id;
@@ -102,6 +105,17 @@ document.querySelectorAll('[data-destination]').forEach(button => button.addEven
   toInput.value = button.dataset.destination; state.selectedTo = null; toInput.dispatchEvent(new Event('input'));
 }));
 
+document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+  const mode = button.dataset.mode;
+  if (state.selectedModes.has(mode) && state.selectedModes.size === 1) return;
+  if (state.selectedModes.has(mode)) state.selectedModes.delete(mode); else state.selectedModes.add(mode);
+  button.setAttribute('aria-pressed', String(state.selectedModes.has(mode)));
+  if (state.journey) {
+    state.journey.options = findRoutes(state.journey.from.id, state.journey.to.id);
+    if (state.journey.options.length) renderRoutes(); else renderFilteredEmpty();
+  }
+}));
+
 document.querySelector('#language-select').addEventListener('change', event => { state.lang = event.currentTarget.value; });
 
 document.querySelector('#journey-form').addEventListener('submit', event => {
@@ -129,9 +143,115 @@ function findRoutes(fromId, toId) {
   const all = findRoutesExact(fromIds, toIds);
   const station = id => state.data.stopsById[id]?.parent || id;
   const signature = option => option.legs.map(leg => `${leg.route.id}:${station(leg.sequence[0].id)}:${station(leg.sequence.at(-1).id)}`).join('|');
-  const unique = [...new Map(all.map(option => [signature(option), option])).values()];
+  const unique = [...new Map(all.map(option => [signature(option), option])).values()]
+    .filter(option => option.legs.every(leg => state.selectedModes.has(routeMode(leg.route))));
   unique.sort((a, b) => (a.legs.length - 1) * 4 + a.legs.reduce((n, leg) => n + leg.sequence.length, 0) - ((b.legs.length - 1) * 4 + b.legs.reduce((n, leg) => n + leg.sequence.length, 0)) || a.legs[0].route.short.localeCompare(b.legs[0].route.short));
   return unique.slice(0, 3);
+}
+
+function routeMode(route) {
+  const system = String(route.system || '').toLowerCase();
+  if (system.includes('bus') || route.type === '3') return 'bus';
+  if (system.includes('metro')) return 'metro';
+  if (system.includes('rail') || system.includes('train') || route.type === '2') return 'train';
+  return 'bus';
+}
+
+function buildServiceDates(calendars, exceptions) {
+  const output = new Map();
+  const exceptionsByService = new Map();
+  for (const row of exceptions) {
+    if (!exceptionsByService.has(row.service_id)) exceptionsByService.set(row.service_id, []);
+    exceptionsByService.get(row.service_id).push(row);
+  }
+  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  for (const calendar of calendars) {
+    const active = new Set();
+    if (calendar.start_date && calendar.end_date) {
+      const start = calendar.start_date, end = calendar.end_date;
+      const date = new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(4, 6)) - 1, Number(start.slice(6))));
+      while (true) {
+        const key = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}${String(date.getUTCDate()).padStart(2, '0')}`;
+        if (key > end) break;
+        if (key >= start && calendar[days[date.getUTCDay()]] === '1') active.add(key);
+        date.setUTCDate(date.getUTCDate() + 1);
+      }
+    }
+    output.set(calendar.service_id, active);
+  }
+  for (const [serviceId, rows] of exceptionsByService) {
+    if (!output.has(serviceId)) output.set(serviceId, new Set());
+    const active = output.get(serviceId);
+    for (const row of rows) {
+      if (row.exception_type === '1') active.add(row.date);
+      else if (row.exception_type === '2') active.delete(row.date);
+    }
+  }
+  return output;
+}
+
+function servicesShareDate(firstId, secondId) {
+  if (!firstId || !secondId) return false;
+  const cache = state.data.serviceOverlapCache;
+  const key = [firstId, secondId].sort().join('|');
+  if (cache.has(key)) return cache.get(key);
+  const first = state.data.serviceDatesById.get(firstId) || new Set();
+  const second = state.data.serviceDatesById.get(secondId) || new Set();
+  const [smaller, larger] = first.size <= second.size ? [first, second] : [second, first];
+  let shared = false;
+  for (const date of smaller) if (larger.has(date)) { shared = true; break; }
+  cache.set(key, shared);
+  return shared;
+}
+
+function timeSeconds(value) {
+  const match = String(value || '').match(/^(\d+):(\d{2}):(\d{2})$/);
+  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : null;
+}
+
+function metroHourlyHint(rows) {
+  const partialDates = new Set(rows.filter(row => row.is_partial === 'True').map(row => row.date));
+  const complete = rows.filter(row => row.is_partial !== 'True' && row.date && !partialDates.has(row.date) && row.boardings !== undefined);
+  const byPeriod = new Map([['7–9 AM', 0], ['4–6 PM', 0]]);
+  const dates = new Set();
+  for (const row of complete) {
+    const hour = Number(row.hour), boardings = Number(row.boardings);
+    if (!Number.isFinite(boardings)) continue;
+    dates.add(row.date);
+    if (hour === 7 || hour === 8) byPeriod.set('7–9 AM', byPeriod.get('7–9 AM') + boardings);
+    if (hour === 16 || hour === 17) byPeriod.set('4–6 PM', byPeriod.get('4–6 PM') + boardings);
+  }
+  if (!dates.size) return '';
+  const periods = [...byPeriod].sort((a, b) => b[1] - a[1]).filter(([, value]) => value > 0);
+  const labels = periods.map(([label]) => label).join(' and ');
+  return `Historical Metro-wide hourly sample (${dates.size} complete days) shows busier periods around ${labels}; this is not a live crowd forecast.`;
+}
+
+function scheduledTransferWait(firstPattern, firstIndex, secondPattern, secondIndex, minimumSeconds) {
+  let bestWait = Infinity;
+  const departuresByService = new Map();
+  for (const trip of secondPattern.trips) {
+    const departure = timeSeconds(trip.times?.[secondIndex]?.[1]);
+    if (departure === null) continue;
+    if (!departuresByService.has(trip.serviceId)) departuresByService.set(trip.serviceId, []);
+    departuresByService.get(trip.serviceId).push(departure);
+  }
+  for (const departures of departuresByService.values()) departures.sort((a, b) => a - b);
+  for (const firstTrip of firstPattern.trips) {
+    const arrival = timeSeconds(firstTrip.times?.[firstIndex]?.[0]);
+    if (arrival === null) continue;
+    for (const [serviceId, departures] of departuresByService) {
+      if (!servicesShareDate(firstTrip.serviceId, serviceId)) continue;
+      const threshold = arrival + minimumSeconds;
+      let low = 0, high = departures.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (departures[middle] < threshold) low = middle + 1; else high = middle;
+      }
+      if (low < departures.length) bestWait = Math.min(bestWait, departures[low] - arrival);
+    }
+  }
+  return Number.isFinite(bestWait) ? bestWait : null;
 }
 
 function findRoutesExact(fromIds, toIds) {
@@ -191,15 +311,23 @@ function findRoutesExact(fromIds, toIds) {
         const secondStart = second.stops.findIndex(s => s.id === boardId);
         const secondEnd = second.stops.findIndex((s, i) => i > secondStart && toSet.has(s.id));
         if (secondStart < 0 || secondEnd < 0 || second.routeId === first.routeId) continue;
-        const matching = transferRows.some(row => row.to_stop_id === boardId && (!row.from_route_id || row.from_route_id === first.routeId) && (!row.to_route_id || row.to_route_id === second.routeId));
+        const matchingRows = transferRows.filter(row => row.to_stop_id === boardId && (!row.from_route_id || row.from_route_id === first.routeId) && (!row.to_route_id || row.to_route_id === second.routeId));
+        const matching = matchingRows.length > 0;
         if (boardId !== alightId && !targets.has(boardId)) continue;
         if (boardId !== alightId && !walkableFrom(alightId).has(boardId) && !matching) continue;
         const secondRoute = state.data.routesById[second.routeId];
         if (!secondRoute) continue;
+        const pathwaySeconds = (state.data.tables?.pathways || []).filter(row =>
+          (row.from_stop_id === alightId && row.to_stop_id === boardId) ||
+          (row.is_bidirectional === '1' && row.from_stop_id === boardId && row.to_stop_id === alightId)
+        ).map(row => Number(row.traversal_time)).filter(Number.isFinite);
+        const transferMinimum = Math.max(300, ...matchingRows.map(row => Number(row.min_transfer_time) || 0), ...pathwaySeconds);
+        const transferWait = scheduledTransferWait(first, alight, second, secondStart, transferMinimum);
+        if (transferWait === null) continue;
         output.push({ legs: [
           { route: firstRoute, pattern: first, startIndex: firstStart, endIndex: alight, sequence: first.stops.slice(firstStart, alight + 1) },
           { route: secondRoute, pattern: second, startIndex: secondStart, endIndex: secondEnd, sequence: second.stops.slice(secondStart, secondEnd + 1) },
-        ], transfer: { fromId: alightId, toId: boardId } });
+        ], transfer: { fromId: alightId, toId: boardId, minimumSeconds: transferMinimum, waitSeconds: transferWait } });
       }
     }
   }
@@ -220,7 +348,8 @@ function renderRoutes() {
       const detail = [timeSpan, serviceCalendarInfo(leg.pattern), fareFor(leg.route.id, leg.sequence[0].id, leg.sequence.at(-1).id)].filter(Boolean).join(' · ');
       const agency = agencyFor(leg.route.agency);
       const ridership = leg.route.system.toLowerCase().includes('metro') ? stationRidership([names[0], names.at(-1)]) : '';
-      const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''}</div>` : '';
+      const transferMinutes = option.transfer ? Math.ceil(option.transfer.minimumSeconds / 60) : 0;
+      const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''} · compatible scheduled trip found; allow at least ${transferMinutes} min${option.transfer.waitSeconds > option.transfer.minimumSeconds ? ` (${Math.ceil(option.transfer.waitSeconds / 60)} min scheduled wait in a matching service)` : ''}</div>` : '';
       return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">Official ${escapeHtml(agency.agency_name)} website ↗</a>` : ''}${ridership ? `<div class="ridership-note">${escapeHtml(ridership)}</div>` : ''}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
     }).join('');
     return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</span><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span></div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">⏸ Pause</button></div><div class="result-message"></div></article>`;
@@ -270,9 +399,10 @@ function stationRidership(name) {
     if (!query) return null;
     return summary.find(row => [row.cmrl_name, row.canonical_station_name].some(alias => norm(alias) === query || norm(alias).includes(query) || query.includes(norm(alias))));
   }).filter((row, index, rows) => row && rows.indexOf(row) === index).slice(0, 2);
-  if (!records.length) return '';
-  const values = records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} weekday / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} weekend average`);
-  return `Historical Metro station boardings (${records[0].days_observed} observed days): ${values.join('; ')}. Not live crowd data.`;
+  const stationHint = records.length
+    ? `Historical Metro station boardings (${records[0].days_observed} observed days): ${records.map(row => `${row.canonical_station_name}: ${Math.round(Number(row.boardings_weekday)).toLocaleString()} weekday / ${Math.round(Number(row.boardings_weekend)).toLocaleString()} weekend average`).join('; ')}.`
+    : '';
+  return [stationHint, state.data.metroHourlyHint].filter(Boolean).join(' ');
 }
 
 function agencyFor(id) {
@@ -421,6 +551,10 @@ function formatGuideText(value) { return escapeHtml(cleanGuideText(value)).repla
 function renderNoRoute(from, to) {
   results.classList.remove('hidden');
   results.innerHTML = `<div class="result-head"><div><span class="section-kicker">LET’S TRY ANOTHER ROUTE</span><h2>No route found</h2></div></div><div class="message">The supplied dataset does not show a direct or one-transfer route from <strong>${escapeHtml(from.name)}</strong> to <strong>${escapeHtml(to.name)}</strong>. Try a nearby stop or station.</div>`;
+}
+function renderFilteredEmpty() {
+  results.classList.remove('hidden');
+  results.innerHTML = '<div class="result-head"><div><span class="section-kicker">MODE FILTER</span><h2>No route with these modes</h2></div></div><div class="message">The dataset has no direct or one-transfer journey using only the selected modes. Turn on another mode to see more options.</div>';
 }
 function showMessage(text) { results.classList.remove('hidden'); results.innerHTML = `<div class="message">${escapeHtml(text)}</div>`; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }

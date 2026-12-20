@@ -13,8 +13,10 @@ Chennai One already combines bus, metro and suburban train journey planning. MTC
 ## Features
 
 - Stop autocomplete groups station platforms under the station name.
+- Persistent Bus, Metro and Train filters let visitors narrow the route options.
 - Finds direct and one-transfer journeys across MTC buses, Chennai Metro and suburban rail.
-- Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can also show historical weekday/weekend station boarding averages; these are sample observations, not live crowd levels.
+- Checks one-transfer options against shared service dates and scheduled arrival/departure times, with a five-minute minimum transfer allowance unless the feed specifies more.
+- Shows ordered stops, dataset departure ranges, service calendar, matching fares, and official operator links. Metro options can show historical station averages and network-wide busy-hour context; these are sample observations, not live crowd levels.
 - Uses an LLM to explain the selected route facts without inventing live service information.
 - Plays spoken directions with pause/resume controls. If ElevenLabs is unavailable, the app tries a matching voice on the device.
 - Keeps route search and written directions available from the local dataset if the LLM provider is unavailable.
