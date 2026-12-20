@@ -63,10 +63,7 @@ document.querySelectorAll('[data-destination]').forEach(button => button.addEven
   toInput.value = button.dataset.destination; state.selectedTo = null; toInput.dispatchEvent(new Event('input'));
 }));
 
-document.querySelector('#language-button').addEventListener('click', event => {
-  const next = state.lang === 'en' ? 'hi' : state.lang === 'hi' ? 'ta' : 'en';
-  state.lang = next; event.currentTarget.innerHTML = `VOICE · ${next.toUpperCase()} <span>⌄</span>`;
-});
+document.querySelector('#language-select').addEventListener('change', event => { state.lang = event.currentTarget.value; });
 
 document.querySelector('#journey-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -106,7 +103,7 @@ function renderRoutes() {
   const { from, to, options } = state.journey;
   results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} direct option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
     const names = option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id);
-    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ Explain my journey</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
+    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
@@ -116,22 +113,24 @@ function renderRoutes() {
 function selectedOption(index) { return state.journey.options[index]; }
 function routeText(index) {
   const option = selectedOption(index);
-  const names = option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id);
-  return `Start at ${names[0]}. Take the ${option.route.system} service ${option.route.short || option.route.name}. Stay on for ${names.length - 1} stops and get off at ${names[names.length - 1]}. Stops along the way are ${names.slice(1, -1).join(', ') || 'none'}. Timetable information is indicative.`;
+  const first = state.data.stops.find(stop => stop.id === option.sequence[0].id)?.name || option.sequence[0].id;
+  const lastItem = option.sequence[option.sequence.length - 1];
+  const last = state.data.stops.find(stop => stop.id === lastItem.id)?.name || lastItem.id;
+  return `Start at ${first}. Board the ${option.route.system} service ${option.route.short || option.route.name}. Stay on for ${option.sequence.length - 1} stops and get off at ${last}. Timetable information is indicative, not live.`;
 }
 
 async function explainRoute(index, button) {
   const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Preparing your guide…';
   const option = selectedOption(index);
   try {
-    const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+    const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stopCount: option.sequence.length - 1, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
-    card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(data.text)}</div>`;
+    card.querySelector('.result-message').innerHTML = `<div class="message ai-response">${formatGuideText(data.text)}</div>`;
   } catch (error) {
     const fallback = routeText(index);
-    card.querySelector('.result-message').innerHTML = `<div class="message"><strong>AI guide unavailable.</strong> ${escapeHtml(error.message || '')}<br><br><strong>Dataset directions:</strong> ${escapeHtml(fallback)}</div>`;
+    card.querySelector('.result-message').innerHTML = `<div class="message"><strong>Quick route summary</strong><br>${escapeHtml(fallback)}<br><small>The AI guide is busy. This summary uses the transit data.</small></div>`;
   }
-  button.disabled = false; button.textContent = '✦ Explain my journey';
+  button.disabled = false; button.textContent = '✦ AI route guide';
 }
 
 async function speakRoute(index, button) {
@@ -140,25 +139,27 @@ async function speakRoute(index, button) {
     let spokenText = routeText(index);
     if (state.lang !== 'en') {
       const option = selectedOption(index);
-      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stopCount: option.sequence.length - 1, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
       const translatedData = await translated.json(); if (!translated.ok) throw new Error(translatedData.error);
-      spokenText = translatedData.text;
+      spokenText = cleanGuideText(translatedData.text);
     }
     const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: spokenText, language: languageCodes[state.lang] }) });
     if (!response.ok) {
       const data = await response.json();
       if (!playDeviceVoice(spokenText, languageCodes[state.lang])) throw new Error(data.error || 'Voice generation failed.');
-      card.querySelector('.result-message').innerHTML = `<div class="message">ElevenLabs is unavailable. Playing your device’s voice instead. ${escapeHtml(data.error || '')} Written directions remain on screen.</div>`;
+      card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
     } else {
       const audio = new Audio(URL.createObjectURL(await response.blob())); audio.onended = () => URL.revokeObjectURL(audio.src); await audio.play();
-      card.querySelector('.result-message').innerHTML = '<div class="message">ElevenLabs directions are playing. Written steps remain on screen.</div>';
+      card.querySelector('.result-message').innerHTML = '<div class="message">Playing spoken directions.</div>';
     }
   } catch (error) {
     const fallbackText = routeText(index);
-    if (playDeviceVoice(fallbackText, languageCodes[state.lang])) {
-      card.querySelector('.result-message').innerHTML = `<div class="message">Could not use ElevenLabs. Playing your device’s voice instead. ${escapeHtml(error.message || '')} Written directions remain on screen.</div>`;
+    if (state.lang === 'en' && playDeviceVoice(fallbackText, languageCodes[state.lang])) {
+      card.querySelector('.result-message').innerHTML = '<div class="message">Using your device’s voice. Written directions remain on screen.</div>';
     } else {
-      card.querySelector('.result-message').innerHTML = `<div class="message">${escapeHtml(error.message || 'Could not play audio.')}</div>`;
+      card.querySelector('.result-message').innerHTML = state.lang === 'en'
+        ? '<div class="message">Audio unavailable. Follow the written directions.</div>'
+        : '<div class="message">Translation or audio unavailable. Choose another voice language or follow the written directions.</div>';
     }
   }
   button.disabled = false; button.textContent = '◖ Play spoken directions';
@@ -172,10 +173,16 @@ function playDeviceVoice(text, language) {
   utterance.rate = 0.92;
   const voices = window.speechSynthesis.getVoices();
   const match = voices.find(voice => voice.lang.toLowerCase().startsWith(language));
+  if (language !== 'en' && !match) return false;
   if (match) utterance.voice = match;
   window.speechSynthesis.speak(utterance);
   return true;
 }
+
+function cleanGuideText(value) {
+  return String(value || '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+function formatGuideText(value) { return escapeHtml(cleanGuideText(value)).replace(/\n/g, '<br>'); }
 
 function renderNoRoute(from, to) {
   results.classList.remove('hidden');

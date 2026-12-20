@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <style>
+    .voice-select{display:flex;align-items:center;gap:7px;margin-left:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+    .voice-select>span{font-size:8px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+    .voice-select select{border:0;background:transparent;color:var(--ink);font:700 11px 'DM Sans';outline:0;cursor:pointer}
     .journey-card{grid-template-columns:minmax(0,1fr) auto}
     .journey-card>div:first-child{min-width:0}
     .journey-card .route-title{overflow-wrap:anywhere}
@@ -23,7 +26,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Wayfinder Chennai home"><span class="brand-mark">W</span><span>WAYFINDER <small>CHENNAI</small></span></a>
-    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><button class="language" id="language-button" type="button" aria-label="Change spoken directions language">VOICE · EN <span>⌄</span></button></div>
+    <div class="status"><span class="status-dot"></span><span id="data-status">Transit guide ready</span><label class="voice-select"><span>VOICE</span><select id="language-select" aria-label="Spoken directions language"><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option></select></label></div>
   </header>
   <main>
     <section class="intro">
