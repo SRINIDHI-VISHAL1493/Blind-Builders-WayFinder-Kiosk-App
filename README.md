@@ -43,6 +43,10 @@ By default, the build reads `~/Downloads/bb-bus-f27be7.zip`. To use another arch
 python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip
 ```
 
+## Deploy on Vercel
+
+The `api/[...path].js` Node.js Function handles the app's `/api/status`, `/api/explain`, `/api/speech` and `/api/transliterate` requests. Vercel serves the site files from `public/`. Import the GitHub repository into Vercel with the **Other** framework preset and `public` as the output directory. Add `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` and `ELEVENLABS_API_KEY` in **Project Settings → Environment Variables** as needed, then deploy again. Keep API keys out of GitHub. The ElevenLabs account must have active Text to Speech access for hosted speech generation; the browser voice fallback depends on voices installed on the visitor's device.
+
 ## AI and voice setup
 
 AI services are optional for starting the app. To enable them, copy `.env.example` to `.env` and add your own keys:

@@ -18,6 +18,8 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const transliterationCache = new Map();
 
 async function readBody(request) {
+  if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) return request.body;
+  if (typeof request.body === 'string') return JSON.parse(request.body || '{}');
   let body = '';
   for await (const chunk of request) {
     body += chunk;
@@ -137,4 +139,8 @@ function sendJson(response, status, data) {
 }
 
 const port = Number(process.env.PORT || 4173);
-http.createServer((request, response) => { handle(request, response).catch(() => sendJson(response, 500, { error: 'Something went wrong.' })); }).listen(port, () => console.log(`Chennai Wayfinder running at http://localhost:${port}`));
+if (require.main === module) {
+  http.createServer((request, response) => { handle(request, response).catch(() => sendJson(response, 500, { error: 'Something went wrong.' })); }).listen(port, () => console.log(`Chennai Wayfinder running at http://localhost:${port}`));
+}
+
+module.exports = { handle };
