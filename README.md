@@ -4,11 +4,19 @@
 
 ![Wayfinder Chennai kiosk home screen](public/wayfinder-home.png)
 
+Public repository: [SRINIDHI-VISHAL1493/Blind-Builders-WayFinder-Kiosk-App](https://github.com/SRINIDHI-VISHAL1493/Blind-Builders-WayFinder-Kiosk-App)
+
 ## The idea
 
 The drawn user is a visitor who wants to explore Chennai but may not know local stop names or how to transfer between buses, metro and suburban rail. Wayfinder turns the supplied transit records into a simple kiosk flow: choose two stops, review the route, ask for a concise explanation, and read or hear directions in English, Hindi, Tamil, Telugu, Kannada or Malayalam.
 
 Chennai One already combines bus, metro and suburban train journey planning. MTC and CMRL also provide their own route, schedule or fare tools. Our hypothesis is that a walk-up kiosk with a clear spoken transfer explanation is a useful fit for visitors unfamiliar with Chennai. We do not claim that other tools lack English or voice features.
+
+## Snowball twist and kiosk design
+
+The Snowball twist is that the visitor does not understand English. Wayfinder responds with Hindi, Tamil, Telugu, Kannada and Malayalam controls and route guidance, plus regional-script search aliases for common demo stops. English dataset stop names stay visible beside pronunciation aids so visitors can compare them with station and bus-stop signs. Spoken directions are an optional aid; written route steps remain available when a suitable voice or speech provider is unavailable.
+
+The kiosk format is designed for walk-up use: choose a start and destination, filter bus, Metro or suburban rail, then follow the ordered stops and transfer instructions. Large touch targets, short route explanations, and pause/resume audio keep the main journey flow usable without an account or a long setup.
 
 ## Features
 
