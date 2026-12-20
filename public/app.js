@@ -3,6 +3,7 @@ const languageNames = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', k
 const languageCodes = { en: 'en', hi: 'hi', ta: 'ta', te: 'te', kn: 'kn', ml: 'ml' };
 const languageTags = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN' };
 const localizedNameCache = new Map();
+const localizationJobs = new WeakMap();
 let hostedSpeechConfigured = false;
 try {
   const savedLanguage = window.localStorage?.getItem('wayfinder-language');
@@ -80,6 +81,7 @@ async function boot() {
     }
     state.data.tripCount = state.data.patterns.reduce((sum, pattern) => sum + pattern.trips.length, 0);
     status.textContent = tr('dataReady');
+    for (const input of [fromInput, toInput]) if (input.value.trim().length >= 2) input.dispatchEvent(new Event('input'));
   } catch {
     status.textContent = tr('dataMissing');
     status.style.color = '#b64f32';
@@ -114,7 +116,7 @@ function renderExplore(category = state.exploreCategory) {
   document.querySelectorAll('[data-explore]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.explore === category)));
   if (!state.data || !exploreCards) return;
   const destinations = (visitorDestinations[category] || []).map(item => ({ ...item, stop: state.data.stopsById[item.stopId] })).filter(item => item.stop);
-  exploreCards.innerHTML = destinations.map(item => `<article class="explore-card"><div><strong>${escapeHtml(item.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(item.name)}"></small></div><p>${escapeHtml(item.detail)}</p><small>${escapeHtml(tr('transitAnchor'))}: <span data-localize-name="${escapeHtml(item.stop.name)}">${escapeHtml(item.stop.name)}</span></small><a class="explore-source" href="${escapeHtml(item.source)}" target="_blank" rel="noreferrer">${escapeHtml(tr('destinationSource'))} ↗</a><button type="button" data-explore-stop="${escapeHtml(item.stop.id)}">${escapeHtml(tr('planHere'))} ↗</button></article>`).join('');
+  exploreCards.innerHTML = destinations.map(item => `<article class="explore-card"><div><strong>${escapeHtml(item.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(item.name)}"></small></div><p>${escapeHtml(item.detail)}</p><small>${escapeHtml(tr('transitAnchor'))}: <span data-stop-id="${escapeHtml(item.stop.id)}" data-localize-name="${escapeHtml(item.stop.name)}">${escapeHtml(item.stop.name)}</span></small><a class="explore-source" href="${escapeHtml(item.source)}" target="_blank" rel="noreferrer">${escapeHtml(tr('destinationSource'))} ↗</a><button type="button" data-explore-stop="${escapeHtml(item.stop.id)}">${escapeHtml(tr('planHere'))} ↗</button></article>`).join('');
   localizeStopNodes(exploreCards);
   exploreCards.querySelectorAll('[data-explore-stop]').forEach(button => button.addEventListener('click', () => {
     const stop = state.data.stopsById[button.dataset.exploreStop];
@@ -140,7 +142,7 @@ function attachAutocomplete(input, box, key) {
     input.closest('.place-field').classList.remove('selected');
     if (!state.data || input.value.trim().length < 2) { box.classList.remove('open'); return; }
     const matches = matchingStops(input.value).slice(0, 7);
-    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span class="suggestion-names"><strong>${escapeHtml(stop.name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(stop.name)}"></small></span><small>${escapeHtml(serviceName({ system: stop.system }))}</small></button>`).join('') || `<div class="suggestion">${escapeHtml(tr('noSuggestions'))}</div>`;
+    box.innerHTML = matches.map((stop, index) => `<button class="suggestion" type="button" data-index="${index}"><span class="suggestion-names"><strong>${escapeHtml(stop.name)}</strong><small class="localized-name" data-stop-id="${escapeHtml(stop.id)}" data-localize-name="${escapeHtml(stop.name)}"></small></span><small>${escapeHtml(serviceName({ system: stop.system }))}</small></button>`).join('') || `<div class="suggestion">${escapeHtml(tr('noSuggestions'))}</div>`;
     localizeStopNodes(box);
     box.classList.add('open');
     box.querySelectorAll('[data-index]').forEach(button => button.addEventListener('click', () => {
@@ -236,40 +238,54 @@ function showSelectedLocalization(input, name) {
   target.textContent = '';
   target.removeAttribute('data-localize-name');
   if (name && state.lang !== 'en') {
+    const selected = input.id === 'from-stop' ? state.selectedFrom : state.selectedTo;
+    if (selected?.id) target.dataset.stopId = selected.id;
     target.dataset.localizeName = name;
     localizeStopNodes(target);
-  }
+  } else target.removeAttribute('data-stop-id');
 }
 
 async function localizeStopNodes(root) {
-  if (!root || state.lang === 'en') return;
+  if (!root) return;
+  localizationJobs.get(root)?.controller.abort();
+  if (state.lang === 'en') {
+    for (const node of root.querySelectorAll('[data-localize-name]')) node.textContent = '';
+    return;
+  }
   const language = state.lang;
+  const job = { controller: new AbortController() };
+  localizationJobs.set(root, job);
   const nodes = [...root.querySelectorAll('[data-localize-name]')];
   if (root.matches?.('[data-localize-name]')) nodes.push(root);
   const missing = new Set();
   for (const node of nodes) {
     const name = node.dataset.localizeName;
+    const alias = regionalStopAliases[language]?.[node.dataset.stopId]?.[0];
     const cached = localizedNameCache.get(`${language}:${name}`);
-    if (cached) node.textContent = cached;
+    if (alias) node.textContent = alias;
+    else if (cached) node.textContent = cached;
     else missing.add(name);
   }
   if (!missing.size) return;
   try {
+    // Wait briefly for typing to settle; only the latest suggestions need network transliteration.
+    await new Promise(resolve => setTimeout(resolve, 160));
+    if (job.controller.signal.aborted || localizationJobs.get(root) !== job) return;
     const pending = [...missing];
     while (pending.length) {
       const batch = pending.splice(0, 60);
-      const response = await fetch('/api/transliterate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names: batch, language }) });
-      if (!response.ok) return;
+      const response = await fetch('/api/transliterate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names: batch, language }), signal: job.controller.signal });
+      if (!response.ok || job.controller.signal.aborted || localizationJobs.get(root) !== job) return;
       const data = await response.json();
       for (const [name, phonetic] of Object.entries(data.names || {})) {
         if (phonetic) localizedNameCache.set(`${language}:${name}`, phonetic);
       }
     }
-    if (language !== state.lang) return;
+    if (language !== state.lang || job.controller.signal.aborted || localizationJobs.get(root) !== job) return;
     for (const node of nodes) {
       if (node.isConnected) node.textContent = localizedNameCache.get(`${language}:${node.dataset.localizeName}`) || '';
     }
-  } catch { /* Keep the original dataset spelling visible if transliteration is offline. */ }
+  } catch { /* Keep the original dataset spelling visible if transliteration is offline or superseded. */ }
 }
 
 function tr(key, values = {}) {
@@ -591,7 +607,7 @@ function renderRoutes() {
       const transferFrom = state.data.stopsById[option.transfer?.fromId]?.name || option.transfer?.fromId || '';
       const transferTo = state.data.stopsById[option.transfer?.toId]?.name || option.transfer?.toId || '';
       const transfer = legIndex ? `<div class="route-sub transfer-note">${escapeHtml(tr('transferAt', { from: transferFrom, to: transferTo !== transferFrom ? ` → ${transferTo}` : '' }))} · ${escapeHtml(tr('transferCompatible', { minutes: transferMinutes }))}${option.transfer.waitSeconds > option.transfer.minimumSeconds ? escapeHtml(tr('scheduledWait', { minutes: Math.ceil(option.transfer.waitSeconds / 60) })) : ''}</div>` : '';
-      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small class="localized-name" data-localize-name="${escapeHtml(name)}"></small><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
+      return `${transfer}<div class="route-title">${escapeHtml(serviceName(leg.route))} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} → ${escapeHtml(names.at(-1))} · ${names.length - 1} ${escapeHtml(tr('stops'))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>${agency ? `<a class="agency-link" href="${escapeHtml(agency.agency_url)}" target="_blank" rel="noreferrer">${escapeHtml(tr('official', { name: agency.agency_name }))}</a>` : ''}${ridership}<div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small class="localized-name" data-stop-id="${escapeHtml(leg.sequence[i].id)}" data-localize-name="${escapeHtml(name)}"></small><small>${escapeHtml(i === 0 ? tr('board') : i === names.length - 1 ? tr('getOff') : tr('along'))}</small></div>`).join('')}</div>`;
     }).join('');
     return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-summary"><span class="route-sub">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))} · ${escapeHtml(tr('stopsTotal', { count: option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0) }))}. ${escapeHtml(tr('timesNote'))}</span><span class="route-pill">${escapeHtml(option.legs.length === 1 ? tr('direct') : tr('oneTransfer'))}</span></div><div class="schedule-result${option.schedule ? '' : ' unavailable'}">${escapeHtml(scheduleText)}</div>${legsHtml}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">${escapeHtml(tr('aiGuide'))}</button><button class="ai-button" data-action="speak">${escapeHtml(tr('spoken'))}</button><button class="ai-button" data-action="toggle-playback" disabled aria-pressed="false">${escapeHtml(tr('pause'))}</button></div><div class="result-message"></div></article>`;
   }).join('');

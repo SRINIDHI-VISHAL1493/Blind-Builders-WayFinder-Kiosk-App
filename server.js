@@ -128,7 +128,7 @@ async function handle(request, response) {
   try {
     const stat = fs.statSync(filePath);
     if (stat.isDirectory()) filePath = path.join(filePath, 'index.html');
-    response.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream', ...(filePath.endsWith('.json.gz') ? { 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' } : {}) });
+    response.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream', ...(filePath.endsWith('.json.gz') ? { 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Cache-Control': 'public, max-age=300' } : {}) });
     fs.createReadStream(filePath).pipe(response);
   } catch { response.writeHead(404); response.end('Not found'); }
 }
