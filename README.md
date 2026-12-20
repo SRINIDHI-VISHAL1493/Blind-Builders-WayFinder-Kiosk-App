@@ -1,6 +1,6 @@
 # Wayfinder Chennai
 
-A walk-up transit kiosk for visitors who want simple directions across Chennai buses, metro and suburban rail. It searches the supplied GTFS feed and can use a language model to explain a route, with ElevenLabs text-to-speech for spoken directions.
+**A multilingual, walk-up transit kiosk that turns Chennai bus, metro and suburban rail data into clear, spoken journeys for visitors who do not speak Tamil.**
 
 ![Wayfinder Chennai kiosk home screen](public/wayfinder-home.png)
 
@@ -15,6 +15,15 @@ npm start
 Open `http://localhost:4173`. The compressed dataset bundle is included, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
 The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule and service-calendar coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare and ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
+
+## Round 1 design plan
+
+- **Drawn user:** A tourist visiting Chennai who does not speak Tamil and is unfamiliar with local stop names and transfers.
+- **Problem:** Existing transit information is spread across route, fare and journey tools; a visitor needs a clear answer to “where do I board, where do I change, and where do I get off?”
+- **Dataset:** The supplied Chennai GTFS and CMRL ridership data. Route search uses the stop patterns, trips, calendars, transfer and pathway records; results can show matching fare and station-ridership details.
+- **Format:** A large-touch, walk-up kiosk with stop suggestions, direct or one-transfer itineraries, a concise route explanation, and spoken directions in English, Hindi or Tamil.
+- **Integration challenge:** Preserve exact stop and service records while turning them into a short, ordered visitor instruction. The LLM explains only the selected route facts; route matching and written directions use the local dataset if the LLM is unavailable.
+- **Novelty claim:** The contribution is the kiosk-first, visitor-oriented combination of local Chennai transit data, transfer guidance and spoken instructions. Multimodal route planning itself is not claimed as new, and the project does not claim that existing tools lack a particular feature.
 
 ## AI and voice
 
@@ -44,7 +53,7 @@ The voice selector offers English, Hindi and Tamil. English speech reads concise
 
 Chennai already has useful journey-planning tools. The Chennai One app covers bus, metro and train journeys, MTC provides a web journey planner and bus tracking, and CMRL provides a metro travel planner. Wayfinder does not claim that multimodal transit planning is new.
 
-Our design hypothesis is that a walk-up kiosk can serve a visitor who does not speak Tamil with a simpler, spoken, step-by-step explanation and no app installation. We have not verified that competing tools lack these features, so treat this as a user-experience gap to test. The first build is narrower than those services. It matches direct service patterns only and does not yet plan transfers.
+Chennai One already combines bus, metro and suburban train journey planning, while MTC and CMRL provide their own route, schedule or fare tools. The design hypothesis to test is whether a walk-up kiosk with a short, spoken transfer explanation is a better fit for a visitor unfamiliar with Chennai than opening a commuter app or separate transit websites. We do not claim that the other tools lack English or voice features.
 
 - [Chennai One app](https://play.google.com/store/apps/details?id=in.mobility.cumta)
 - [MTC journey planner and bus tracking](https://mtcbus.tn.gov.in/)
@@ -52,7 +61,7 @@ Our design hypothesis is that a walk-up kiosk can serve a visitor who does not s
 
 ## Data notes
 
-The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search currently returns direct single-service routes. Transfer and pathway records are retained in the bundle for future multi-leg routing; if no direct service is found, the app says so rather than inventing one.
+The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search supports direct journeys and one transfer; if neither is found, it says so rather than inventing a route.
 
 Dataset sources and licences listed in the supplied README:
 
@@ -63,5 +72,5 @@ Dataset sources and licences listed in the supplied README:
 
 1. Enter two stops from autocomplete and show a direct route or a one-transfer route from the Chennai dataset.
 2. Ask the AI guide to explain the route, including where to change service, then play the directions in the selected language.
-3. Explain the data limits honestly. The current route finder returns direct-service matches and treats metro times as indicative.
-4. For a slow-internet twist, the route index is generated locally and route search remains local. AI explanation and ElevenLabs generation need network access. Written directions remain visible, and browser speech is attempted when ElevenLabs is unavailable.
+3. Explain the data limits honestly. Timetable ranges come from the supplied feed, not live departures; metro data may be especially dated.
+4. The AI explanation depends on an external provider. If it is unavailable, the app gives a concise dataset-based route summary. Spoken directions use ElevenLabs when available and a matching device voice as fallback.
