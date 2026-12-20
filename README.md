@@ -23,7 +23,7 @@ npm start
 
 Open `http://localhost:4173`. The compressed dataset bundle is included, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
-The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule and service-calendar coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare and ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
+The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. It contains MTC buses, Chennai Metro and suburban rail. Search suggestions group platform records under their station name, while route matching still uses the underlying platform records. The browser uses route-specific schedule and service-calendar coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare and ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
 
 ## Round 1 design plan
 
@@ -72,7 +72,7 @@ Chennai One already combines bus, metro and suburban train journey planning, whi
 
 ## Data notes
 
-The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search supports direct journeys and one transfer; if neither is found, it says so rather than inventing a route.
+The dataset describes Chennai buses, metro and suburban rail in GTFS. The dataset README says MTC timetables were collected in April 2026, metro timetable dates come from 2021 and should be treated as indicative, and the feed has no Tamil stop names or accessibility flags. The app labels service information accordingly. Route search supports direct journeys and one transfer; if neither is found, it says so rather than inventing a route. The feed is transit data, not a directory of attractions or restaurants: visitors can plan to stops such as Marina Beach, but this version does not recommend places to see or eat.
 
 Dataset sources and licences listed in the supplied README are documented separately in [DATA-LICENSES.md](DATA-LICENSES.md). The root [LICENSE](LICENSE) applies to the project source code, not the third-party dataset bundle.
 
@@ -81,7 +81,7 @@ Dataset sources and licences listed in the supplied README are documented separa
 
 ## Demo story
 
-1. Enter two stops from autocomplete and show a direct route or a one-transfer route from the Chennai dataset.
-2. Ask the AI guide to explain the route, including where to change service, then play the directions in the selected language.
+1. Show the suburban rail route Chennai Egmore → Tambaram and a Chennai Metro route such as Airport → Central Metro.
+2. Show a one-transfer bus journey, then ask the AI guide to explain the handoff and play the directions in the selected language.
 3. Explain the data limits honestly. Timetable ranges come from the supplied feed, not live departures; metro data may be especially dated.
 4. The AI explanation depends on an external provider. If it is unavailable, the app gives a concise dataset-based route summary. Spoken directions use ElevenLabs when available and a matching device voice as fallback.

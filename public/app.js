@@ -14,6 +14,12 @@ async function boot() {
     state.data.routesById = Object.fromEntries(state.data.routes.map(route => [route.id, route]));
     state.data.stopsById = Object.fromEntries(state.data.stops.map(stop => [stop.id, stop]));
     state.data.calendarsById = Object.fromEntries((state.data.tables.calendar || []).map(row => [row.service_id, row]));
+    state.data.stopIdsByStationId = new Map();
+    for (const stop of state.data.stops) {
+      const stationId = stop.parent || stop.id;
+      if (!state.data.stopIdsByStationId.has(stationId)) state.data.stopIdsByStationId.set(stationId, []);
+      state.data.stopIdsByStationId.get(stationId).push(stop.id);
+    }
     state.data.tripCount = state.data.patterns.reduce((sum, pattern) => sum + pattern.trips.length, 0);
     status.textContent = `${state.data.stops.length.toLocaleString()} stops · ${state.data.tripCount.toLocaleString()} trips indexed`;
   } catch {
@@ -46,13 +52,25 @@ function attachAutocomplete(input, box, key) {
 function matchingStops(value) {
   const query = value.trim().toLowerCase();
   const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query));
-  if (direct.length) return direct;
+  if (direct.length) return collapsePlatformSuggestions(direct);
   const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
   return state.data.stops.map(stop => {
     const name = stop.name.toLowerCase();
     const score = words.reduce((total, word) => total + (name.includes(word) ? (word === 'airport' ? 3 : 1) : 0), 0);
     return { stop, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.stop.name.localeCompare(b.stop.name)).map(item => item.stop);
+  return collapsePlatformSuggestions(matches);
+}
+
+function collapsePlatformSuggestions(stops) {
+  const unique = new Map();
+  for (const stop of stops) {
+    const stationId = stop.parent || stop.id;
+    const key = `${stop.system}|${stop.name.toLowerCase()}|${stationId}`;
+    const current = unique.get(key);
+    if (!current || (current.parent && !stop.parent)) unique.set(key, stop);
+  }
+  return [...unique.values()];
 }
 
 attachAutocomplete(fromInput, document.querySelector('#from-options'), 'selectedFrom');
@@ -89,6 +107,19 @@ document.querySelector('#journey-form').addEventListener('submit', event => {
 });
 
 function findRoutes(fromId, toId) {
+  const fromIds = state.data.stopIdsByStationId?.get(state.data.stopsById[fromId]?.parent || fromId) || [fromId];
+  const toIds = state.data.stopIdsByStationId?.get(state.data.stopsById[toId]?.parent || toId) || [toId];
+  const all = findRoutesExact(fromIds, toIds);
+  const station = id => state.data.stopsById[id]?.parent || id;
+  const signature = option => option.legs.map(leg => `${leg.route.id}:${station(leg.sequence[0].id)}:${station(leg.sequence.at(-1).id)}`).join('|');
+  const unique = [...new Map(all.map(option => [signature(option), option])).values()];
+  unique.sort((a, b) => (a.legs.length - 1) * 4 + a.legs.reduce((n, leg) => n + leg.sequence.length, 0) - ((b.legs.length - 1) * 4 + b.legs.reduce((n, leg) => n + leg.sequence.length, 0)) || a.legs[0].route.short.localeCompare(b.legs[0].route.short));
+  return unique.slice(0, 3);
+}
+
+function findRoutesExact(fromIds, toIds) {
+  const fromSet = new Set(Array.isArray(fromIds) ? fromIds : [fromIds]);
+  const toSet = new Set(Array.isArray(toIds) ? toIds : [toIds]);
   const output = [];
   const patternsAtStop = new Map();
   for (const pattern of state.data.patterns) for (const stop of pattern.stops) {
@@ -116,8 +147,8 @@ function findRoutes(fromId, toId) {
     walkCache.set(id, found); return found;
   };
   for (const pattern of state.data.patterns) {
-    const start = pattern.stops.findIndex(item => item.id === fromId);
-    const end = pattern.stops.findIndex((item, index) => index > start && item.id === toId);
+    const start = pattern.stops.findIndex(item => fromSet.has(item.id));
+    const end = pattern.stops.findIndex((item, index) => index > start && toSet.has(item.id));
     if (start < 0 || end < 0) continue;
     const route = state.data.routesById?.[pattern.routeId] || state.data.routes.find(item => item.id === pattern.routeId);
     if (!route) continue;
@@ -125,9 +156,9 @@ function findRoutes(fromId, toId) {
   }
   // Search a second service from each reachable alighting stop. Walkway edges
   // connect platforms within a station; GTFS transfer rows connect stations.
-  const firstPatterns = state.data.patterns.filter(p => p.stops.some(s => s.id === fromId));
+  const firstPatterns = state.data.patterns.filter(p => p.stops.some(s => fromSet.has(s.id)));
   for (const first of firstPatterns) {
-    const firstStart = first.stops.findIndex(s => s.id === fromId);
+    const firstStart = first.stops.findIndex(s => fromSet.has(s.id));
     if (firstStart < 0) continue;
     const firstRoute = state.data.routesById[first.routeId];
     if (!firstRoute) continue;
@@ -141,7 +172,7 @@ function findRoutes(fromId, toId) {
       }
       for (const boardId of targets) for (const second of patternsAtStop.get(boardId) || []) {
         const secondStart = second.stops.findIndex(s => s.id === boardId);
-        const secondEnd = second.stops.findIndex((s, i) => i > secondStart && s.id === toId);
+        const secondEnd = second.stops.findIndex((s, i) => i > secondStart && toSet.has(s.id));
         if (secondStart < 0 || secondEnd < 0 || second.routeId === first.routeId) continue;
         const matching = transferRows.some(row => row.to_stop_id === boardId && (!row.from_route_id || row.from_route_id === first.routeId) && (!row.to_route_id || row.to_route_id === second.routeId));
         if (boardId !== alightId && !targets.has(boardId)) continue;
@@ -158,7 +189,7 @@ function findRoutes(fromId, toId) {
   const signature = option => option.legs.map(leg => `${leg.route.id}:${leg.sequence[0].id}:${leg.sequence.at(-1).id}`).join('|');
   const unique = [...new Map(output.map(option => [signature(option), option])).values()];
   unique.sort((a, b) => (a.legs.length - 1) * 4 + a.legs.reduce((n, leg) => n + leg.sequence.length, 0) - ((b.legs.length - 1) * 4 + b.legs.reduce((n, leg) => n + leg.sequence.length, 0)) || a.legs[0].route.short.localeCompare(b.legs[0].route.short));
-  return unique.slice(0, 3);
+  return unique;
 }
 
 function renderRoutes() {
