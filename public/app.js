@@ -33,6 +33,9 @@ async function boot() {
 function attachAutocomplete(input, box, key) {
   input.addEventListener('input', () => {
     state[key] = null;
+    state.journey = null;
+    stopPlayback();
+    results.classList.add('hidden');
     input.closest('.place-field').classList.remove('selected');
     if (!state.data || input.value.trim().length < 2) { box.classList.remove('open'); return; }
     const matches = matchingStops(input.value).slice(0, 7);
@@ -52,14 +55,28 @@ function attachAutocomplete(input, box, key) {
 function matchingStops(value) {
   const query = value.trim().toLowerCase();
   const direct = state.data.stops.filter(stop => stop.name.toLowerCase().includes(query));
-  if (direct.length) return collapsePlatformSuggestions(direct);
-  const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
-  return state.data.stops.map(stop => {
+  let matches = direct;
+  if (!matches.length) {
+    const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2);
+    matches = state.data.stops.map(stop => {
+      const name = stop.name.toLowerCase();
+      const score = words.reduce((total, word) => total + (name.includes(word) ? (word === 'airport' ? 3 : 1) : 0), 0);
+      return { stop, score };
+    }).filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.stop.name.localeCompare(b.stop.name)).map(item => item.stop);
+  }
+  const collapsed = collapsePlatformSuggestions(matches);
+  const rank = stop => {
     const name = stop.name.toLowerCase();
-    const score = words.reduce((total, word) => total + (name.includes(word) ? (word === 'airport' ? 3 : 1) : 0), 0);
-    return { stop, score };
-  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.stop.name.localeCompare(b.stop.name)).map(item => item.stop);
-  return collapsePlatformSuggestions(matches);
+    if (name === query) return 0;
+    if (name.startsWith(query)) return 1;
+    if (name.split(/[^a-z0-9]+/).some(word => word.startsWith(query))) return 2;
+    return 3;
+  };
+  collapsed.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length || a.name.localeCompare(b.name));
+  const systems = [...new Set(collapsed.map(stop => stop.system))];
+  const firstForEachSystem = systems.map(system => collapsed.find(stop => stop.system === system));
+  const preferredIds = new Set(firstForEachSystem.map(stop => stop.id));
+  return [...firstForEachSystem, ...collapsed.filter(stop => !preferredIds.has(stop.id))];
 }
 
 function collapsePlatformSuggestions(stops) {
