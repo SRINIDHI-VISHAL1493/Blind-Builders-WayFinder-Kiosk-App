@@ -39,7 +39,7 @@ async function handle(request, response) {
       const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
       const requestHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` };
       const requestBody = { model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.2, messages: [
-          { role: 'system', content: `You are a careful Chennai transit kiosk guide. Reply in ${language} using 3 or 4 short plain-text sentences, under 60 words. Do not use Markdown, headings, bold text, or bullet lists. Use only the provided route facts. State the origin, service, destination, and stop count. Do not list every stop or invent direction signs, fares, platforms, live status, or exact times. End with a brief note that timetable data is indicative and not live.` },
+          { role: 'system', content: `You are a careful Chennai transit kiosk guide. Reply in ${language} using 3 or 4 short plain-text sentences, under 60 words. Do not use Markdown, headings, bold text, or bullet lists. Use only the provided route facts. State the origin, service or services in order, destination, and stop count. If one transfer is listed, clearly say where to get off and where to board the next service. Do not invent direction signs, fares, platforms, live status, or exact times. End with a brief note that timetable data is indicative and not live.` },
           { role: 'user', content: JSON.stringify(journey) },
         ] };
       let result = await fetch(`${base}/chat/completions`, { method: 'POST', headers: requestHeaders, body: JSON.stringify(requestBody) });

@@ -89,27 +89,90 @@ document.querySelector('#journey-form').addEventListener('submit', event => {
 
 function findRoutes(fromId, toId) {
   const output = [];
+  const patternsAtStop = new Map();
+  for (const pattern of state.data.patterns) for (const stop of pattern.stops) {
+    if (!patternsAtStop.has(stop.id)) patternsAtStop.set(stop.id, []);
+    patternsAtStop.get(stop.id).push(pattern);
+  }
+  const walk = new Map();
+  const addWalk = (a, b) => { if (!walk.has(a)) walk.set(a, new Set()); walk.get(a).add(b); };
+  for (const row of state.data.tables?.pathways || []) {
+    if (!row.from_stop_id || !row.to_stop_id) continue;
+    addWalk(row.from_stop_id, row.to_stop_id);
+    if (row.is_bidirectional === '1') addWalk(row.to_stop_id, row.from_stop_id);
+  }
+  const explicit = new Map();
+  for (const row of state.data.tables?.transfers || []) {
+    if (row.transfer_type === '3' || !row.from_stop_id || !row.to_stop_id) continue;
+    if (!explicit.has(row.from_stop_id)) explicit.set(row.from_stop_id, []);
+    explicit.get(row.from_stop_id).push(row);
+  }
+  const walkCache = new Map();
+  const walkableFrom = id => {
+    if (walkCache.has(id)) return walkCache.get(id);
+    const found = new Set([id]), queue = [id];
+    while (queue.length) for (const next of walk.get(queue.shift()) || []) if (!found.has(next)) { found.add(next); queue.push(next); }
+    walkCache.set(id, found); return found;
+  };
   for (const pattern of state.data.patterns) {
     const start = pattern.stops.findIndex(item => item.id === fromId);
     const end = pattern.stops.findIndex((item, index) => index > start && item.id === toId);
     if (start < 0 || end < 0) continue;
     const route = state.data.routesById?.[pattern.routeId] || state.data.routes.find(item => item.id === pattern.routeId);
     if (!route) continue;
-    output.push({ route, pattern, startIndex: start, sequence: pattern.stops.slice(start, end + 1) });
+    output.push({ legs: [{ route, pattern, startIndex: start, endIndex: end, sequence: pattern.stops.slice(start, end + 1) }] });
   }
-  output.sort((a, b) => a.sequence.length - b.sequence.length || a.route.short.localeCompare(b.route.short));
-  return output.slice(0, 3);
+  // Search a second service from each reachable alighting stop. Walkway edges
+  // connect platforms within a station; GTFS transfer rows connect stations.
+  const firstPatterns = state.data.patterns.filter(p => p.stops.some(s => s.id === fromId));
+  for (const first of firstPatterns) {
+    const firstStart = first.stops.findIndex(s => s.id === fromId);
+    if (firstStart < 0) continue;
+    const firstRoute = state.data.routesById[first.routeId];
+    if (!firstRoute) continue;
+    for (let alight = firstStart + 1; alight < first.stops.length; alight++) {
+      const alightId = first.stops[alight].id;
+      const transferRows = explicit.get(alightId) || [];
+      const targets = new Set(walkableFrom(alightId));
+      for (const row of transferRows) {
+        if (row.from_route_id && row.from_route_id !== first.routeId) continue;
+        targets.add(row.to_stop_id);
+      }
+      for (const boardId of targets) for (const second of patternsAtStop.get(boardId) || []) {
+        const secondStart = second.stops.findIndex(s => s.id === boardId);
+        const secondEnd = second.stops.findIndex((s, i) => i > secondStart && s.id === toId);
+        if (secondStart < 0 || secondEnd < 0 || second.routeId === first.routeId) continue;
+        const matching = transferRows.some(row => row.to_stop_id === boardId && (!row.from_route_id || row.from_route_id === first.routeId) && (!row.to_route_id || row.to_route_id === second.routeId));
+        if (boardId !== alightId && !targets.has(boardId)) continue;
+        if (boardId !== alightId && !walkableFrom(alightId).has(boardId) && !matching) continue;
+        const secondRoute = state.data.routesById[second.routeId];
+        if (!secondRoute) continue;
+        output.push({ legs: [
+          { route: firstRoute, pattern: first, startIndex: firstStart, endIndex: alight, sequence: first.stops.slice(firstStart, alight + 1) },
+          { route: secondRoute, pattern: second, startIndex: secondStart, endIndex: secondEnd, sequence: second.stops.slice(secondStart, secondEnd + 1) },
+        ], transfer: { fromId: alightId, toId: boardId } });
+      }
+    }
+  }
+  const signature = option => option.legs.map(leg => `${leg.route.id}:${leg.sequence[0].id}:${leg.sequence.at(-1).id}`).join('|');
+  const unique = [...new Map(output.map(option => [signature(option), option])).values()];
+  unique.sort((a, b) => (a.legs.length - 1) * 4 + a.legs.reduce((n, leg) => n + leg.sequence.length, 0) - ((b.legs.length - 1) * 4 + b.legs.reduce((n, leg) => n + leg.sequence.length, 0)) || a.legs[0].route.short.localeCompare(b.legs[0].route.short));
+  return unique.slice(0, 3);
 }
 
 function renderRoutes() {
   results.classList.remove('hidden');
   const { from, to, options } = state.journey;
-  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} direct option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
-    const names = option.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
-    const departureTimes = option.pattern.trips.map(trip => trip.times[option.startIndex]?.[1]).filter(Boolean).sort();
-    const timeSpan = departureTimes.length ? `Dataset departures ${departureTimes[0]}–${departureTimes[departureTimes.length - 1]} · ${departureTimes.length.toLocaleString()} trips` : `${option.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
-    const detail = [timeSpan, fareFor(option.route.id), stationRidership(to.name)].filter(Boolean).join(' · ');
-    return `<article class="journey-card" data-route-index="${index}"><div><div class="route-title">${escapeHtml(option.route.system)} · ${escapeHtml(option.route.short || option.route.name)}</div><div class="route-sub">Stay on this service from ${escapeHtml(from.name)} to ${escapeHtml(to.name)} · ${option.sequence.length - 1} stops</div><div class="route-sub">${escapeHtml(detail)}. Times are indicative, not live.</div></div><span class="route-pill">DIRECT ROUTE</span><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">YOUR JOURNEY</span><h2>${escapeHtml(from.name)} <span style="color:var(--orange)">→</span> ${escapeHtml(to.name)}</h2></div><span class="result-meta">${options.length} option${options.length === 1 ? '' : 's'} from dataset</span></div>` + options.map((option, index) => {
+    const legsHtml = option.legs.map((leg, legIndex) => {
+      const names = leg.sequence.map(item => state.data.stopsById[item.id]?.name || item.id);
+      const departureTimes = leg.pattern.trips.map(trip => trip.times[leg.startIndex]?.[1]).filter(Boolean).sort();
+      const timeSpan = departureTimes.length ? `Dataset departures ${departureTimes[0]}–${departureTimes[departureTimes.length - 1]} · ${departureTimes.length.toLocaleString()} trips` : `${leg.pattern.trips.length.toLocaleString()} scheduled trips in dataset`;
+      const detail = [timeSpan, fareFor(leg.route.id), stationRidership(names.at(-1))].filter(Boolean).join(' · ');
+      const transfer = legIndex ? `<div class="route-sub transfer-note">↳ Walk/transfer at ${escapeHtml(state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId)}${option.transfer.toId !== option.transfer.fromId ? ` to ${escapeHtml(state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId)}` : ''}</div>` : '';
+      return `${transfer}<div class="route-title">${escapeHtml(leg.route.system)} · ${escapeHtml(leg.route.short || leg.route.name)}</div><div class="route-sub">${escapeHtml(names[0])} to ${escapeHtml(names.at(-1))} · ${names.length - 1} stops · ${escapeHtml(detail)}</div><div class="steps">${names.map((name, i) => `<div class="step"><strong>${escapeHtml(name)}</strong><small>${i === 0 ? 'Board here' : i === names.length - 1 ? 'Get off here' : 'Along the way'}</small></div>`).join('')}</div>`;
+    }).join('');
+    return `<article class="journey-card" data-route-index="${index}"><div class="leg-list"><div class="route-sub">${option.legs.length === 1 ? 'Direct route' : 'One transfer'} · ${option.legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0)} stops in total. Times are indicative, not live.</div>${legsHtml}</div><span class="route-pill">${option.legs.length === 1 ? 'DIRECT ROUTE' : '1 TRANSFER'}</span><div class="ai-actions"><button class="ai-button primary" data-action="explain">✦ AI route guide</button><button class="ai-button" data-action="speak">◖ Play spoken directions</button></div><div class="result-message"></div></article>`;
   }).join('');
   results.querySelectorAll('[data-action="explain"]').forEach(button => button.addEventListener('click', () => explainRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
   results.querySelectorAll('[data-action="speak"]').forEach(button => button.addEventListener('click', () => speakRoute(Number(button.closest('[data-route-index]').dataset.routeIndex), button)));
@@ -132,19 +195,42 @@ function stationRidership(name) {
 }
 
 function selectedOption(index) { return state.journey.options[index]; }
+function routeFacts(option) {
+  const legs = option.legs;
+  const stops = [state.data.stopsById[legs[0].sequence[0].id]?.name || legs[0].sequence[0].id];
+  if (option.transfer) {
+    const a = state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId;
+    const b = state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId;
+    stops.push(a); if (b !== a) stops.push(b);
+  }
+  const last = legs.at(-1).sequence.at(-1).id;
+  stops.push(state.data.stopsById[last]?.name || last);
+  return {
+    from: state.journey.from.name, to: state.journey.to.name,
+    service: [...new Set(legs.map(leg => leg.route.system))].join(' and '),
+    route: legs.map(leg => `${leg.route.short || leg.route.name} (${leg.route.system})`).join(' then '),
+    stopCount: legs.reduce((sum, leg) => sum + leg.sequence.length - 1, 0), stops,
+    transfer: option.transfer ? 'One transfer between the listed services.' : 'Direct route.',
+    note: 'GTFS route patterns and historical timetables; not live.'
+  };
+}
 function routeText(index) {
   const option = selectedOption(index);
-  const first = state.data.stops.find(stop => stop.id === option.sequence[0].id)?.name || option.sequence[0].id;
-  const lastItem = option.sequence[option.sequence.length - 1];
-  const last = state.data.stops.find(stop => stop.id === lastItem.id)?.name || lastItem.id;
-  return `Start at ${first}. Board the ${option.route.system} service ${option.route.short || option.route.name}. Stay on for ${option.sequence.length - 1} stops and get off at ${last}. Timetable information is indicative, not live.`;
+  if (option.legs.length === 1) {
+    const leg = option.legs[0];
+    return `Start at ${state.journey.from.name}. Board ${leg.route.system} service ${leg.route.short || leg.route.name}. Stay on for ${leg.sequence.length - 1} stops and get off at ${state.journey.to.name}. Timetable information is indicative, not live.`;
+  }
+  const [first, second] = option.legs;
+  const transferFrom = state.data.stopsById[option.transfer.fromId]?.name || option.transfer.fromId;
+  const transferTo = state.data.stopsById[option.transfer.toId]?.name || option.transfer.toId;
+  return `Start at ${state.journey.from.name}. Board ${first.route.system} service ${first.route.short || first.route.name}. Ride ${first.sequence.length - 1} stops and get off at ${transferFrom}. ${transferFrom === transferTo ? 'Change service here.' : `Walk to ${transferTo} and change service.`} Board ${second.route.system} service ${second.route.short || second.route.name}. Ride ${second.sequence.length - 1} stops to ${state.journey.to.name}. Timetable information is indicative, not live.`;
 }
 
 async function explainRoute(index, button) {
   const card = button.closest('.journey-card'); button.disabled = true; button.textContent = 'Preparing your guide…';
   const option = selectedOption(index);
   try {
-    const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stopCount: option.sequence.length - 1, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+      const response = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: routeFacts(option) }) });
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     card.querySelector('.result-message').innerHTML = `<div class="message ai-response">${formatGuideText(data.text)}</div>`;
   } catch (error) {
@@ -160,7 +246,7 @@ async function speakRoute(index, button) {
     let spokenText = routeText(index);
     if (state.lang !== 'en') {
       const option = selectedOption(index);
-      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: { from: state.journey.from.name, to: state.journey.to.name, service: option.route.system, route: option.route.short || option.route.name, stopCount: option.sequence.length - 1, stops: option.sequence.map(item => state.data.stops.find(stop => stop.id === item.id)?.name || item.id), note: 'GTFS route pattern. Timetables may be indicative.' } }) });
+      const translated = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: languageNames[state.lang], journey: routeFacts(option) }) });
       const translatedData = await translated.json(); if (!translated.ok) throw new Error(translatedData.error);
       spokenText = cleanGuideText(translatedData.text);
     }
@@ -207,7 +293,7 @@ function formatGuideText(value) { return escapeHtml(cleanGuideText(value)).repla
 
 function renderNoRoute(from, to) {
   results.classList.remove('hidden');
-  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">LET’S TRY ANOTHER ROUTE</span><h2>No direct route found</h2></div></div><div class="message">The supplied dataset does not show a single service from <strong>${escapeHtml(from.name)}</strong> to <strong>${escapeHtml(to.name)}</strong>. Try a nearby station or choose a destination with a direct option. Transfer planning is coming next.</div>`;
+  results.innerHTML = `<div class="result-head"><div><span class="section-kicker">LET’S TRY ANOTHER ROUTE</span><h2>No route found</h2></div></div><div class="message">The supplied dataset does not show a direct or one-transfer route from <strong>${escapeHtml(from.name)}</strong> to <strong>${escapeHtml(to.name)}</strong>. Try a nearby stop or station.</div>`;
 }
 function showMessage(text) { results.classList.remove('hidden'); results.innerHTML = `<div class="message">${escapeHtml(text)}</div>`; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }

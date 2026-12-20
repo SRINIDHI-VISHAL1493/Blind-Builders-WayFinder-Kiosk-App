@@ -14,7 +14,7 @@ npm start
 
 Open `http://localhost:4173`. The compressed dataset bundle is included, so a fresh clone can run without downloading the original ZIP. To rebuild it, run `npm run build:data`. The build reads `~/Downloads/bb-bus-f27be7.zip` by default. To use another path, run `python3 scripts/build_data.py /path/to/bb-bus-f27be7.zip`.
 
-The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule coverage and shows matching fare/ridership facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
+The generated browser bundle is `public/data/transit.json.gz`. It retains all 6,542 stops, route metadata, every trip and its complete ordered arrival/departure times, calendars, fares, transfers, pathways, shapes, and the supplied CMRL ridership tables. The browser uses route-specific schedule coverage, matches direct and one-transfer itineraries through shared stops, transfers and station pathways, and shows matching fare facts when available. The server streams the gzip file so the browser decompresses it directly. Timetables and ridership are historical dataset facts, not live predictions.
 
 ## AI and voice
 
@@ -61,7 +61,7 @@ Dataset sources and licences listed in the supplied README:
 
 ## Demo story
 
-1. Enter two stops from autocomplete and show that the route comes from the Chennai dataset.
-2. Ask the AI guide to explain the route, then play the directions in the selected language.
+1. Enter two stops from autocomplete and show a direct route or a one-transfer route from the Chennai dataset.
+2. Ask the AI guide to explain the route, including where to change service, then play the directions in the selected language.
 3. Explain the data limits honestly. The current route finder returns direct-service matches and treats metro times as indicative.
 4. For a slow-internet twist, the route index is generated locally and route search remains local. AI explanation and ElevenLabs generation need network access. Written directions remain visible, and browser speech is attempted when ElevenLabs is unavailable.
